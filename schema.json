@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FootPrint flowchart experiment case",
+  "type": "object",
+  "required": ["id", "purpose", "chart", "expect"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"$ref": "#/definitions/id"},
+    "purpose": {"type": "string", "minLength": 1},
+    "chart": {
+      "type": "array",
+      "minItems": 1,
+      "items": [{"$ref": "#/definitions/stage"}],
+      "additionalItems": {
+        "oneOf": [
+          {"$ref": "#/definitions/stage"},
+          {"$ref": "#/definitions/choice"},
+          {"$ref": "#/definitions/fork"},
+          {"$ref": "#/definitions/loop"},
+          {"$ref": "#/definitions/mount"}
+        ]
+      }
+    },
+    "expect": {"$ref": "#/definitions/outcome"}
+  },
+  "definitions": {
+    "id": {"type": "string", "pattern": "^[a-z][a-zA-Z0-9-]*$"},
+    "stage": {
+      "type": "object",
+      "required": ["id", "ops"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "ops": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/operation"}}
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["op", "key", "value"],
+          "additionalProperties": false,
+          "properties": {"op": {"const": "set"}, "key": {"$ref": "#/definitions/id"}, "value": {}}
+        },
+        {
+          "type": "object",
+          "required": ["op", "key", "value"],
+          "additionalProperties": false,
+          "properties": {"op": {"const": "merge"}, "key": {"$ref": "#/definitions/id"}, "value": {"type": "object"}}
+        },
+        {
+          "type": "object",
+          "required": ["op", "key", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "op": {"const": "append"},
+            "key": {"$ref": "#/definitions/id"},
+            "value": {"type": "array", "minItems": 1, "items": {}}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["op", "key"],
+          "additionalProperties": false,
+          "properties": {"op": {"const": "delete"}, "key": {"$ref": "#/definitions/id"}}
+        },
+        {
+          "type": "object",
+          "required": ["op", "key", "from"],
+          "additionalProperties": false,
+          "properties": {
+            "op": {"const": "copy"},
+            "key": {"$ref": "#/definitions/id"},
+            "from": {"type": "string", "pattern": "^[a-z][a-zA-Z0-9-]*(\\.[a-z][a-zA-Z0-9-]*)*$"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["op", "key", "from", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "op": {"const": "add"},
+            "key": {"$ref": "#/definitions/id"},
+            "from": {"type": "string", "pattern": "^[a-z][a-zA-Z0-9-]*(\\.[a-z][a-zA-Z0-9-]*)*$"},
+            "value": {"type": "integer"}
+          }
+        }
+      ]
+    },
+    "choice": {
+      "type": "object",
+      "required": ["id", "decide", "fallback", "branches"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "decide": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["key", "gte", "then"],
+            "additionalProperties": false,
+            "properties": {
+              "key": {"$ref": "#/definitions/id"},
+              "gte": {"type": "integer"},
+              "then": {"$ref": "#/definitions/id"}
+            }
+          }
+        },
+        "fallback": {"$ref": "#/definitions/id"},
+        "branches": {"type": "array", "minItems": 2, "items": {"$ref": "#/definitions/stage"}}
+      }
+    },
+    "fork": {
+      "type": "object",
+      "required": ["fork"],
+      "additionalProperties": false,
+      "properties": {"fork": {"type": "array", "minItems": 2, "items": {"$ref": "#/definitions/stage"}}}
+    },
+    "loop": {
+      "type": "object",
+      "required": ["id", "loopTo", "until"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "loopTo": {"$ref": "#/definitions/id"},
+        "until": {
+          "type": "object",
+          "required": ["key", "gte"],
+          "additionalProperties": false,
+          "properties": {"key": {"$ref": "#/definitions/id"}, "gte": {"type": "integer"}}
+        }
+      }
+    },
+    "mount": {
+      "type": "object",
+      "required": ["id", "input", "subflow", "output"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "input": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/id"}
+        },
+        "subflow": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/stage"}},
+        "output": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {"$ref": "#/definitions/id"}
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "required": ["state", "record"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {"type": "object"},
+        "record": {"$ref": "#/definitions/record"},
+        "children": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/definitions/id"},
+          "additionalProperties": {
+            "type": "object",
+            "required": ["state", "record"],
+            "additionalProperties": false,
+            "properties": {"state": {"type": "object"}, "record": {"$ref": "#/definitions/record"}}
+          }
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": ["initialState", "commitLog"],
+      "additionalProperties": false,
+      "properties": {
+        "initialState": {"const": {}},
+        "commitLog": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/bundle"}}
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "required": ["runtimeStageId", "trace"],
+      "additionalProperties": false,
+      "properties": {
+        "runtimeStageId": {"type": "string", "pattern": "^([a-z][a-zA-Z0-9-]*/)?[a-z][a-zA-Z0-9-]*#[0-9]+$"},
+        "trace": {"type": "array", "minItems": 0, "items": {"$ref": "#/definitions/row"}},
+        "overwrite": {"type": "object", "minProperties": 1},
+        "updates": {"type": "object", "minProperties": 1},
+        "phase": {"enum": ["repeat", "exit"]}
+      }
+    },
+    "row": {
+      "type": "object",
+      "required": ["path", "verb", "readKeys"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "verb": {"enum": ["set", "merge", "append", "delete"]},
+        "readKeys": {
+          "type": "array",
+          "minItems": 0,
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

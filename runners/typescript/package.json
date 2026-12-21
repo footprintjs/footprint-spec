@@ -1,0 +1,12 @@
+{
+  "name": "footprint-conformance-runner",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test *.test.mjs" },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "footprintjs": "15.3.0",
+    "foottrace": "4.2.0"
+  }
+}
