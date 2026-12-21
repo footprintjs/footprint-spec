@@ -26,8 +26,8 @@ No checkout or build of the engine is required.
 | Implementation | Status |
 | --- | --- |
 | TypeScript | Nine cases using footprintjs 15.3.0 and foottrace 4.2.0 |
-| Rust | [Native adapter](../footprint-rs/scripts/verify.mjs), original nine cases |
-| Swift | [Native adapter](../footprint-swift/scripts/verify.mjs), original nine cases at e4575e3 |
+| Rust | [Native adapter](../footprint-rs/scripts/verify.mjs), 9/9 rechecked with Foottrace |
+| Swift | [Native adapter](../footprint-swift/scripts/verify.mjs), 9/9 rechecked at 292bb35 |
 
 ## Additional behavior checks
 
