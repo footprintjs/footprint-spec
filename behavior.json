@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "description": "Run each arm in a fresh executor. Compare the observable result for an input, not private checkpoint bytes.",
+  "scenarios": [
+    {"id":"integer-flow","kind":"arithmetic","input":6,"expected":21},
+    {"id":"integer-flow-zero","kind":"arithmetic","input":0,"expected":3},
+    {"id":"integer-flow-negative","kind":"arithmetic","input":-5,"expected":-12},
+    {"id":"approval-live","kind":"approval","input":5,"answer":true,"resume":"live","expected":true},
+    {"id":"approval-restart","kind":"approval","input":5,"answer":false,"resume":"restored","expected":false},
+    {"id":"approval-null","kind":"approval","input":0,"answer":null,"resume":"restored","expected":null},
+    {"id":"fork-default","kind":"failure","policy":"default","terminal":{"rust":"failed","js":"complete"}},
+    {"id":"fork-propagate","kind":"failure","policy":"strict","terminal":{"rust":"failed","js":"failed"}},
+    {"id":"fork-best-effort","kind":"failure","policy":"best","terminal":{"rust":"complete","js":"complete"}},
+    {"id":"subflow-concat","kind":"mount","policy":"concat","input":[1],"patch":[2,2],"expected":[1,2,2]},
+    {"id":"subflow-replace","kind":"mount","policy":"replace","input":[1],"patch":[2,2],"expected":[2,2]}
+  ]
+}

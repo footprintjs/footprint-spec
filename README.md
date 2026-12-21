@@ -26,8 +26,17 @@ No checkout or build of the engine is required.
 | Implementation | Status |
 | --- | --- |
 | TypeScript | Nine cases using footprintjs 15.3.0 and foottrace 4.2.0 |
-| Rust | No runner yet |
-| Swift | No runner yet |
+| Rust | [Native adapter](../footprint-rs/scripts/verify.mjs), original nine cases |
+| Swift | [Native adapter](../footprint-swift/scripts/verify.mjs), original nine cases at e4575e3 |
+
+## Additional behavior checks
+
+[behavior.json](behavior.json) contains independent scenario parameters and expected
+outcomes. The Rust [comparison runner](../footprint-rs/scripts/scenarios.mjs) passes
+only the inputs to native implementations. Arithmetic maps x to 3x and adds 3.
+Approval asks for a decision about n. The failure case writes in two branches and
+fails one of them. The mount case returns an array to an existing parent key.
+These checks are separate from the original chart grammar and nine fixtures.
 
 ## What to compare
 
