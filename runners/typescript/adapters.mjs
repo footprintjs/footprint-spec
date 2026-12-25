@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
+import { scopes } from './scopes.mjs';
 import { parse } from './bundle.mjs';
 
 const js = [process.execPath,fileURLToPath(new URL('./js-worker.mjs',import.meta.url))];
@@ -64,6 +65,6 @@ export function adapters(native) {
 }
 
 export function readWithRust(bridge,actual) {
-  return Object.fromEntries(Object.entries({root:actual,...actual.children})
+  return Object.fromEntries(Object.entries(scopes(actual))
     .map(([name,{record}]) => [name,invoke([bridge],{record})]));
 }

@@ -77,11 +77,11 @@
     "checks/prefixes.json": "e8fa06f39f6e1724076a8e76ddb448c9a4b77cd2b34b22b90146857393f06f8a",
     "checks/scenarios.json": "bf9fe26dd4eb6cfed955a296c788c7fca1cdba146c39ce6650f6b5ce019cd3ba",
     "controls/checker.json": "874162fba99ba086c7e3ce16bb02c904c0c9892eb0575d145c76de92b9fee305",
-    "rules/contract.md": "bd124d1b1cd7f4a8aa7eaf7988d3239ea2e4a7147fc88a0f2fe3a9fae1d8bcf5",
+    "rules/contract.md": "6fcf4c53489a16727e793f12279e7d347bd56ed0af204949e46165bbc657263b",
     "schema.json": "3974b477706ae78cc0913f2feeaf329c4a926bc474c93fdb53434c393ce4fefa",
     "schemas/manifest.json": "ff4f080b31f759879397379a9bc1b0dceb6404513827697bd0b867b5895ea4bb",
     "schemas/prefixes.json": "490a2dc40cc149671599c1fc1558b1b4eea29cc687945e307433eded24c839a9",
-    "schemas/report.json": "3ce99e532372f06aa4eee75281105f53c0ae3285d7e670055958eeed78719dd0",
+    "schemas/report.json": "f8dbdf343f650d8794ea472e99545732a2d391d378351840066f7f994b749e81",
     "schemas/scenarios.json": "9924f01b4d559db1dc9fcfda4f343df2c3b152686e45982438ce240b4c63c994"
   }
 }

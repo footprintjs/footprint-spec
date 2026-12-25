@@ -10,6 +10,7 @@ const modes = { commitValues:'delta', writeProvenance:'reads-prefix' };
 
 async function run({kind,input,policy,patch,save}) {
   const calls = [0,0,0];
+  const deliberate = Error('intentional');
   const seed = fn => flowChart('seed',fn,'seed');
   const builders = {
     arithmetic: () => flowChart('triple', s => { s.triple = input*3; }, 'triple')
@@ -19,7 +20,7 @@ async function run({kind,input,policy,patch,save}) {
       resume(s,value) { calls[2]++; s.answer = value; }
     },'ask'),
     failure: () => seed(s => { s.n = 1; }).addListOfFunction([
-      {id:'a',name:'a',fn:s => { s.partial = 1; throw Error('intentional'); }},
+      {id:'a',name:'a',fn:s => { s.partial = 1; throw deliberate; }},
       {id:'b',name:'b',fn:s => { s.ok = true; }}
     ], policy === 'default' ? undefined : {failFast:policy === 'strict'})
       .addFunction('join',s => { s.joined = true; },'join'),
@@ -45,7 +46,7 @@ async function run({kind,input,policy,patch,save}) {
     }
     if (executor.isPaused()) terminal = 'paused';
   } catch (error) {
-    if (kind !== 'failure' || !error.message.includes('intentional')) throw error;
+    if (kind !== 'failure' || error !== deliberate) throw error;
     terminal = 'failed';
   }
   const {sharedState:state,initialState,commitLog} = executor.getSnapshot();

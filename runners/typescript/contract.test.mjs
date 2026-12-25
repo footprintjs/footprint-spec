@@ -101,3 +101,27 @@ test('resume cannot skip the prompt or repeat work even with a correct final sta
 test('a missing result or incomplete report cannot pass', () => {
   assert.throws(() => checkReport({},data));
 });
+
+test('a child cannot shadow the real root for execution, records or either reader', async () => {
+  const {readWithRust} = await import('./adapters.mjs');
+  const valid = original('sequence');
+  const damaged = {state:{units:999},record:{initialState:{},commitLog:[]},children:{root:valid}};
+  assert.throws(() => execution(damaged,valid), /scope/);
+  assert.throws(() => check('sequence',damaged), /scope/);
+  assert.throws(() => readWithFoottrace(damaged), /scope/);
+  assert.throws(() => readWithRust('should-never-run',damaged), /scope/);
+  assert.throws(() => execution({...valid,children:[]},valid));
+  assert.throws(() => execution({...valid,terminal:null},valid));
+  assert.throws(() => check('sequence',{...valid,record:{initialState:{},commitLog:{...valid.record.commitLog,length:3}}}));
+});
+
+test('failure policies check join visits, even if the state marker is missing', () => {
+  const strict = data.scenarios.find(s => s.id === 'fork-propagate');
+  const best = data.scenarios.find(s => s.id === 'fork-best-effort');
+  const event = {runtimeStageId:'join#3'};
+  const stopped = {state:{n:1},terminal:'failed',record:{commitLog:[{runtimeStageId:'a#1'}]}};
+  scenario(stopped,strict);
+  assert.throws(() => scenario({...stopped,record:{commitLog:[event]}},strict));
+  assert.throws(() => scenario({...best.expect,record:{commitLog:[]}},best));
+  assert.throws(() => scenario({...best.expect,record:{commitLog:[event,event]}},best));
+});

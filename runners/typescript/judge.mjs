@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { stateAt } from 'foottrace';
 
-const scopes = output => ({root:output, ...output.children});
+import { scopes } from './scopes.mjs';
 const equal = (observed,expected,path) => assert.deepEqual(observed,expected,path);
 
 export function execution(actual,expected) {
-  equal(actual.terminal ?? 'complete','complete','terminal');
+  if (Object.hasOwn(actual,'terminal')) equal(actual.terminal,'complete','terminal');
   equal(Object.keys(scopes(actual)).sort(),Object.keys(scopes(expected)).sort(),'child scopes');
   for (const [name,scope] of Object.entries(scopes(expected))) {
     const received = scopes(actual)[name];
     equal(received.state,scope.state,name+'.state');
-    if (name !== 'root') equal(Object.keys(received.children ?? {}),[],name+'.children');
   }
 }
 
@@ -27,6 +26,7 @@ function portable(entry) {
 // Translate delivery positions to fixture positions. Only the head of each
 // unfinished chain is eligible. The next ordinary event stays behind the join.
 function positions(log, expected, parallel) {
+  assert.ok(Array.isArray(log),'commitLog must be an array');
   equal(log.length,expected.length,'commit count');
   const order = expected.map((_,i) => i);
   if (!parallel) return order;
@@ -95,6 +95,8 @@ export function replay(observed,actual,fixture,steps) {
 export function scenario(actual,{expect}) {
   for (const [key,value] of Object.entries(expect)) {
     if (key === 'joined') {
+      const visits = actual.record.commitLog.filter(b => b.runtimeStageId.split('#')[0] === 'join');
+      equal(visits.length,value ? 1 : 0,'join visits');
       if (value) equal(actual.state.joined,true,'joined');
       else equal(Object.hasOwn(actual.state,'joined'),false,'join must not run');
     } else equal(actual[key],value,key);

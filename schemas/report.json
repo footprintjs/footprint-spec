@@ -96,7 +96,15 @@
             },
             "additionalProperties": false
           },
-          "observation": {"type": "object"}
+          "observation": {
+            "type": "object",
+            "required": ["terminal", "state"],
+            "properties": {
+              "terminal": {"enum": ["complete", "failed"]},
+              "state": {"type": "object"}
+            },
+            "additionalProperties": false
+          }
         },
         "additionalProperties": false
       },

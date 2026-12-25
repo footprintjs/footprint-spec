@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
+import { scopes as scopeTable } from './scopes.mjs';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -74,7 +75,7 @@ export function validate(data) {
     assert.equal(fixture.id,id);
     references(fixture.chart);
     const steps = prefixes[id];
-    const scopes = {root:fixture.expect, ...fixture.expect.children};
+    const scopes = scopeTable(fixture.expect);
     const fork = fixture.chart.find(s => s.fork);
     same(Object.keys(steps), [...Object.keys(scopes), ...(fork ? ['parallel'] : [])]);
     for (const [name,scope] of Object.entries(scopes)) {
