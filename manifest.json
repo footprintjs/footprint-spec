@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0-rc.1",
+  "record": {
+    "revision": "fd68df7fd9bed217c515964e0c9360e87ecce34f",
+    "document": "https://github.com/footprintjs/foottrace/blob/fd68df7fd9bed217c515964e0c9360e87ecce34f/docs/guides/record-contract.md"
+  },
+  "settings": {
+    "writes": "delta",
+    "reads": "prefix",
+    "forkFailure": "fail-fast"
+  },
+  "cases": [
+    {
+      "id": "decider-fallback",
+      "file": "cases/decider-fallback.json"
+    },
+    {
+      "id": "decider-first-match",
+      "file": "cases/decider-first-match.json"
+    },
+    {
+      "id": "decider-second-match",
+      "file": "cases/decider-second-match.json"
+    },
+    {
+      "id": "fork-join",
+      "file": "cases/fork-join.json"
+    },
+    {
+      "id": "loop",
+      "file": "cases/loop.json"
+    },
+    {
+      "id": "scope-writes",
+      "file": "cases/scope-writes.json"
+    },
+    {
+      "id": "sequence",
+      "file": "cases/sequence.json"
+    },
+    {
+      "id": "stage-read-own-write",
+      "file": "cases/stage-read-own-write.json"
+    },
+    {
+      "id": "subflow",
+      "file": "cases/subflow.json"
+    }
+  ],
+  "groups": {
+    "extensions": [
+      "integer-flow",
+      "integer-flow-zero",
+      "integer-flow-negative",
+      "approval-live",
+      "approval-restart",
+      "approval-null",
+      "fork-propagate",
+      "fork-best-effort",
+      "subflow-concat",
+      "subflow-replace"
+    ],
+    "diagnostics": [
+      "fork-default"
+    ]
+  },
+  "files": {
+    "cases/decider-fallback.json": "8845cd6e1839809af803af44ebd2129f9e8571df05c556bb05eae6bc54accc90",
+    "cases/decider-first-match.json": "3eeee498949099b9a3acd9a98b40d81767e36784c40911f7b2d76874977bcb44",
+    "cases/decider-second-match.json": "81e10c662f49f0acf3dd6582e831dbd8a82a35008a9b82d9a6d186fbb0cf1546",
+    "cases/fork-join.json": "6c03fc4d5b110db3dc24c00bb82f7f726ea8b1975cf592fbb55ef9aa78434822",
+    "cases/loop.json": "da5b3f29a98fc5d1e6d1dc5449d29286ee23f2beace427010b0a0c4d03517067",
+    "cases/scope-writes.json": "a6faf456471664a9db59e799c5aca67f52c1ebf61307f66326684f83eaed4264",
+    "cases/sequence.json": "8f08f7d94f749500e6093cbee56438f139a733b4daf86178e205a0f82f733fa7",
+    "cases/stage-read-own-write.json": "eb8f2697947393762d356e8b04bf4714d43c27560f1fd33998074f909d8b0630",
+    "cases/subflow.json": "91a0f83c53c09055bd1d8739f3609612e4a33dafad2f0c03447cd93a7df5f966",
+    "checks/prefixes.json": "e8fa06f39f6e1724076a8e76ddb448c9a4b77cd2b34b22b90146857393f06f8a",
+    "checks/scenarios.json": "bf9fe26dd4eb6cfed955a296c788c7fca1cdba146c39ce6650f6b5ce019cd3ba",
+    "controls/checker.json": "874162fba99ba086c7e3ce16bb02c904c0c9892eb0575d145c76de92b9fee305",
+    "rules/contract.md": "6fcf4c53489a16727e793f12279e7d347bd56ed0af204949e46165bbc657263b",
+    "schema.json": "3974b477706ae78cc0913f2feeaf329c4a926bc474c93fdb53434c393ce4fefa",
+    "schemas/manifest.json": "ff4f080b31f759879397379a9bc1b0dceb6404513827697bd0b867b5895ea4bb",
+    "schemas/prefixes.json": "490a2dc40cc149671599c1fc1558b1b4eea29cc687945e307433eded24c839a9",
+    "schemas/report.json": "f8dbdf343f650d8794ea472e99545732a2d391d378351840066f7f994b749e81",
+    "schemas/scenarios.json": "9924f01b4d559db1dc9fcfda4f343df2c3b152686e45982438ce240b4c63c994"
+  }
+}
