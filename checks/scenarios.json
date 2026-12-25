@@ -1,0 +1,13 @@
+[
+  {"id":"integer-flow","request":{"kind":"arithmetic","input":6},"expect":{"terminal":"complete","state":{"triple":18,"add":21}}},
+  {"id":"integer-flow-zero","request":{"kind":"arithmetic","input":0},"expect":{"terminal":"complete","state":{"triple":0,"add":3}}},
+  {"id":"integer-flow-negative","request":{"kind":"arithmetic","input":-5},"expect":{"terminal":"complete","state":{"triple":-15,"add":-12}}},
+  {"id":"approval-live","request":{"kind":"approval","input":5},"resume":{"mode":"live","answer":true},"expect":{"terminal":"complete","prompt":{"n":5},"calls":[1,1,1],"state":{"n":5,"answer":true}}},
+  {"id":"approval-restart","request":{"kind":"approval","input":5},"resume":{"mode":"restart","answer":false},"expect":{"terminal":"complete","prompt":{"n":5},"calls":[1,1,1],"state":{"n":5,"answer":false}}},
+  {"id":"approval-null","request":{"kind":"approval","input":0},"resume":{"mode":"restart","answer":null},"expect":{"terminal":"complete","prompt":{"n":0},"calls":[1,1,1],"state":{"n":0,"answer":null}}},
+  {"id":"fork-propagate","request":{"kind":"failure","policy":"strict"},"expect":{"terminal":"failed","joined":false}},
+  {"id":"fork-best-effort","request":{"kind":"failure","policy":"best"},"expect":{"terminal":"complete","joined":true,"state":{"n":1,"runs":{"a":{"partial":1},"b":{"ok":true}},"joined":true}}},
+  {"id":"subflow-concat","request":{"kind":"mount","policy":"concat","input":[1],"patch":[2,2]},"expect":{"terminal":"complete","state":{"items":[1,2,2]}}},
+  {"id":"subflow-replace","request":{"kind":"mount","policy":"replace","input":[1],"patch":[2,2]},"expect":{"terminal":"complete","state":{"items":[2,2]}}},
+  {"id":"fork-default","request":{"kind":"failure","policy":"default"}}
+]

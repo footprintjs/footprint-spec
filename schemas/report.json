@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "One compatibility run",
+  "type": "object",
+  "required": ["version", "manifestSha256", "revision", "platform", "settings", "engines", "readers", "claims", "results"],
+  "properties": {
+    "version": {"const": "1.0.0-rc.1"},
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "platform": {
+      "type": "string",
+      "minLength": 1
+    },
+    "settings": {
+      "type": "object",
+      "required": ["writes", "reads", "forkFailure"],
+      "properties": {
+        "writes": {"const": "delta"},
+        "reads": {"const": "prefix"},
+        "forkFailure": {"const": "fail-fast"}
+      },
+      "additionalProperties": false
+    },
+    "engines": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "readers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "minItems": 0,
+        "uniqueItems": true
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "writer", "check", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "writer": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "reader": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "check": {
+            "enum": ["execution", "record", "replay", "behavior", "diagnostic"]
+          },
+          "status": {
+            "enum": ["pass", "fail", "unsupported", "untested", "observed", "error"]
+          },
+          "difference": {
+            "type": "object",
+            "required": ["path", "expected", "observed"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected": {},
+              "observed": {}
+            },
+            "additionalProperties": false
+          },
+          "observation": {"type": "object"}
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}
