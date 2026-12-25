@@ -1,6 +1,6 @@
 # FootPrint flowchart cases
 
-A local experiment for comparing native flowchart engines. Each file under
+Shared test cases for comparing native flowchart engines. Each file under
 [`cases/`](cases/) gives a chart, the state it should produce, and a JSON
 record that Foottrace can replay. The cases live here so the engine packages
 can ship independently.
@@ -23,16 +23,18 @@ The runner uses the published TypeScript engine from Node.js. Its
 [lockfile](runners/typescript/package-lock.json) pins all test dependencies.
 No checkout or build of the engine is required.
 
+The Rust and Swift adapters live in separate repositories. The paths below assume sibling checkouts.
+
 | Implementation | Status |
 | --- | --- |
 | TypeScript | Nine cases using footprintjs 16.0.0 and foottrace 4.3.1 |
-| Rust | [Native adapter](../footprint-rs/scripts/verify.mjs), 9/9 rechecked with Foottrace |
-| Swift | [Native adapter](../footprint-swift/scripts/verify.mjs), 9/9 previously checked at 292bb35 with the 15.3.0 and 4.2.0 baseline |
+| Rust | `../footprint-rs/scripts/verify.mjs`, 9/9 rechecked with Foottrace |
+| Swift | `../footprint-swift/scripts/verify.mjs`, 9/9 previously checked at 292bb35 with the 15.3.0 and 4.2.0 baseline |
 
 ## Additional behavior checks
 
 [behavior.json](behavior.json) contains independent scenario parameters and expected
-outcomes. The Rust [comparison runner](../footprint-rs/scripts/scenarios.mjs) passes
+outcomes. The Rust comparison runner at `../footprint-rs/scripts/scenarios.mjs` passes
 only the inputs to native implementations. Arithmetic maps x to 3x and adds 3.
 Approval asks for a decision about n. The failure case writes in two branches and
 fails one of them. The mount case returns an array to an existing parent key.
