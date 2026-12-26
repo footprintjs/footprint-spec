@@ -1,4 +1,4 @@
-# Flowchart conformance 1.0.0-rc.1
+# Flowchart conformance 1.0.0-rc.2
 
 This candidate defines a finite set of observations. An implementation is free to use any data structures, scheduling model, syntax or runtime. The contract is the manifest and exactly the files it lists. Runners are examples. Applications need none of them.
 
@@ -35,6 +35,17 @@ checks/scenarios.json separates request, current resume action and expected resu
 * **approval** — Stage seed sets n from input. Stage ask pauses with an object containing n. Check the prompt before providing the answer, including a supplied null. Resume writes answer. Count actual seed, ask and resume calls in that order across the entire interaction. Live keeps the executor. Restart closes the first process and restores its serialized save with the same engine in a fresh process. Never compare saves or exchange them across engines.
 * **failure** — Stage seed sets n to 1. Fork two branches. Branch a writes partial equal to 1 and fails deliberately. Branch b writes ok equal to true. Join sets joined to true. Strict means fail-fast, propagating this failure without entering join. Check both the joined marker and recorded join visits. Strict requires neither. Best requires the marker and one visit. Work completed by b before cancellation may vary. Best means best effort, completing b and joining. Default omits the policy. Report the resulting terminal and state as a diagnostic with no expected answer. An unrelated error never satisfies a deliberate failure. This fixture does not control the timing of a late write.
 * **mount** — Stage seed sets items from input. Mount child with stage patch setting the child's items from patch. Return an object with the direct field items from child to parent. Use the requested array policy. Compare the full resulting parent state, preserving duplicates.
+
+## Resume cases
+
+Each entry in checks/resume.json defines one optional behavior. A claim requires two separate results, resume-live and resume-restart. Use a new empty root for each. In live mode keep the executor across all answers. In restart mode serialize the private save, close the process and create a fresh process with the same chart and engine at **every** pause. Supply only the current answer after checking the prompt. Match prompts by value, exactly once per key, in either order. Reject skipped or unexpected questions.
+
+Count actual seed and join calls, successful returns of the question operation (answered), executions of branch b (sibling) and deliberate errors raised (failed). Accumulate counts over the whole run, including replaced processes. At every pause require one seed and no join. After the body completes, join writes joined equal to true. Compare the full final state, terminal outcome and counts. These cases make no claim about identical save formats or history boundaries.
+
+* **lazy-child** — Seed answer with the string parent. Load a child at execution time. Its ask stage pauses with child and writes its answer. Map only answer back to the parent.
+* **parallel-items** — Seed items from the request. Run a child per item with concurrency two. Each child asks with its item as the prompt and writes answer. Collect item, zero-based index and answer in out, preserving input order. Use distinct replies.
+* **branch-write** — Seed answer with parent. Fork with best effort. Branch a writes before equal to 1, asks with review and writes answer inside its own scope. Branch b writes done equal to true. Keep the parent's answer unchanged.
+* **branch-failure** — Repeat branch-write, raising a deliberate ordinary error in a immediately after writing the answer. The best effort policy preserves the writes, finishes b once and runs join once.
 
 ## Controls and reports
 

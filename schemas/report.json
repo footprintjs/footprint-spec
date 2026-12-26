@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["version", "manifestSha256", "revision", "platform", "settings", "engines", "readers", "claims", "results"],
   "properties": {
-    "version": {"const": "1.0.0-rc.1"},
+    "version": {"const": "1.0.0-rc.2"},
     "manifestSha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
@@ -78,7 +78,7 @@
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "check": {
-            "enum": ["execution", "record", "replay", "behavior", "diagnostic"]
+            "enum": ["execution", "record", "replay", "behavior", "resume-live", "resume-restart", "diagnostic"]
           },
           "status": {
             "enum": ["pass", "fail", "unsupported", "untested", "observed", "error"]

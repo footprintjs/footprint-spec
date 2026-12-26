@@ -92,7 +92,10 @@ export function replay(observed,actual,fixture,steps) {
   }
 }
 
-export function scenario(actual,{expect}) {
+export function scenario(actual,{expect,answers}) {
+  if (answers) {
+    equal([...actual.prompts].sort(),answers.map(a => a.prompt).sort(),'prompts');
+  }
   for (const [key,value] of Object.entries(expect)) {
     if (key === 'joined') {
       const visits = actual.record.commitLog.filter(b => b.runtimeStageId.split('#')[0] === 'join');
