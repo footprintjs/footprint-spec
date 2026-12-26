@@ -1,15 +1,17 @@
 // Compare the history visible after resume separately from the behavior verdict.
 import { deepStrictEqual } from 'node:assert';
 import { readWithFoottrace } from './judge.mjs';
+import { modes } from './resume-data.mjs';
 import { readWithRust } from './adapters.mjs';
 
 export async function approvals(data,evidence,bridge,writers) {
   const observations = [];
-  for (const item of data.scenarios.filter(s => s.resume)) {
+  for (const item of [...data.scenarios.filter(s => s.resume),...data.resumes]) {
     for (const [writer,adapter] of Object.entries(writers)) {
-      for (const mode of ['live','restart']) {
-        const control = {...item,resume:{...item.resume,mode}};
-        const run = mode === item.resume.mode ? evidence[item.id][writer] : await adapter.behavior(control);
+      for (const mode of modes) {
+        const actual = evidence[item.id][writer];
+        const run = item.answers ? actual[mode] : mode === item.resume.mode ? actual :
+          await adapter.behavior({...item,resume:{...item.resume,mode}});
         deepStrictEqual(run.calls,item.expect.calls);
         deepStrictEqual(run.state,item.expect.state);
         deepStrictEqual(run.terminal,item.expect.terminal);

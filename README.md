@@ -1,6 +1,6 @@
 # Footprint flowchart contract
 
-A shared set of flowcharts, expected outcomes and replay checks for native engines. The candidate is **1.0.0-rc.1**. Pin an exact revision and manifest digest for comparisons. This is a review candidate. There is no published package or stable compatibility claim.
+A shared set of flowcharts, expected outcomes and replay checks for native engines. The candidate is **1.0.0-rc.2**. Pin an exact revision and manifest digest for comparisons. This is a review candidate. There is no published package or stable compatibility claim.
 
 Read the [rules](rules/contract.md) and [manifest](manifest.json) first. The contract contains data, schemas and written rules. Engines and readers are free to use their own native APIs. This repository also contains optional development tools.
 
@@ -12,10 +12,11 @@ Read the [rules](rules/contract.md) and [manifest](manifest.json) first. The con
 | --- | --- |
 | [Nine core charts](cases/) | Check live results, child scopes and writes. Replay every initial and intermediate state from each writer and the frozen fixtures. |
 | [Ten optional scenarios](checks/scenarios.json) | Check arithmetic, approvals, failure policies and array mapping. Declare support before running. |
+| [Four optional resume cases](checks/resume.json) | Test a lazy child, two parallel items, isolated branch writes and a resumed branch failure. Run each live and after restarting. |
 | [Default observation](checks/scenarios.json) | Record what happens if the caller omits the failure policy. This has no pass credit. |
 | [Checker controls](controls/checker.json) | Reject faulty records even when final values match. Test all 120 orderings of the fork example. |
 
-The [case schema](schema.json) and original cases remain unchanged. [behavior.json](behavior.json) is retained for older comparison scripts. Its language-specific expectations have no authority in this candidate. Use checks/scenarios.json instead. The [original findings](FINDINGS.md) explain the recording settings.
+The [case schema](schema.json) and original cases remain unchanged. [behavior.json](behavior.json) is retained for older comparison scripts. Its language-specific expectations have no authority in this candidate. Use checks/scenarios.json and checks/resume.json. The [original findings](FINDINGS.md) explain the recording settings.
 
 ## Run the checks
 
@@ -33,7 +34,7 @@ To compare both engines, use a clean [Rust checkout](https://github.com/footprin
 node run.mjs /path/to/footprint-rust /path/to/results
 ```
 
-The lockfile pins FootPrintJS 16.0.0 and Foottrace 4.3.1. The runner compiles the native examples and a [small probe](runners/rust/) using the same locked Rust dependencies. It emits a verdict report, evidence by case and a separate approval history comparison. It exits unsuccessfully if a required or claimed check fails. Optional behavior tests and historical record differences have distinct scopes. Read the [runner guide](runners/typescript/README.md) for reproduction and interpretation.
+The lockfile pins FootPrintJS 17.0.0 and Foottrace 4.6.3. The runner compiles the native examples and a [small probe](runners/rust/) using the same locked Rust dependencies. It emits a verdict report, evidence by case and a separate approval history comparison. It exits unsuccessfully if a required or claimed check fails. Optional behavior tests and historical record differences have distinct scopes. Read the [runner guide](runners/typescript/README.md) for reproduction and interpretation.
 
 ## Implement another language
 
@@ -42,4 +43,4 @@ The lockfile pins FootPrintJS 16.0.0 and Foottrace 4.3.1. The runner compiles th
 3. Compare results using the rules and test the checker with the supplied controls.
 4. Record the exact versions and writer by reader results using the [report schema](schemas/report.json). Keep unsupported and untested features visible.
 
-A test suite can use the data without installing this repository's example tools. Private checkpoints remain local to the originating engine. See the [record document](https://github.com/footprintjs/foottrace/blob/fd68df7fd9bed217c515964e0c9360e87ecce34f/docs/guides/record-contract.md) for the underlying wire format.
+A test suite can use the data without installing this repository's example tools. Private checkpoints remain local to the originating engine. See the [record document](https://github.com/footprintjs/foottrace/blob/0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4/docs/guides/record-contract.md) for the underlying wire format.

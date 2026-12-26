@@ -1,4 +1,5 @@
 import { execution, record, replay, scenario } from './judge.mjs';
+import { modes } from './resume-data.mjs';
 import { checkReport } from './bundle.mjs';
 
 function difference(error) {
@@ -51,6 +52,29 @@ export async function compare(data, header, writers, readers) {
           points[reader] = read(structuredClone(output));
           replay(points[reader],output,fixture,steps);
         }));
+      }
+    }
+  }
+  for (const item of data.resumes) {
+    const {id} = item;
+    evidence[id] = {};
+    for (const [writer,adapter] of Object.entries(writers)) {
+      evidence[id][writer] = {};
+      for (const mode of modes) {
+        const row = {id,writer,check:'resume-'+mode};
+        if (!header.claims[writer].includes(id)) {
+          results.push({...row,status:'untested'});
+          continue;
+        }
+        try {
+          const output = await adapter.resume(item,mode);
+          evidence[id][writer][mode] = output;
+          results.push(check(row,() => scenario(output,item)));
+        } catch (error) {
+          const problem = difference(error);
+          evidence[id][writer][mode] = {problem};
+          results.push({...row,status:error.name === 'AssertionError' ? 'fail' : 'error',difference:problem});
+        }
       }
     }
   }

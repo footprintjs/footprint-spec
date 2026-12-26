@@ -1,0 +1,57 @@
+[
+  {
+    "id": "resume-lazy-child",
+    "request": {"kind": "lazy-child"},
+    "answers": [{"prompt": "child", "answer": "approved"}],
+    "expect": {
+      "terminal": "complete",
+      "state": {"answer": "approved", "joined": true},
+      "calls": {"seed": 1, "answered": 1, "sibling": 0, "failed": 0, "join": 1}
+    }
+  },
+  {
+    "id": "resume-parallel-items",
+    "request": {"kind": "parallel-items", "items": ["A", "B"]},
+    "answers": [{"prompt": "A", "answer": "alpha"}, {"prompt": "B", "answer": "beta"}],
+    "expect": {
+      "terminal": "complete",
+      "state": {
+        "items": ["A", "B"],
+        "out": [
+          {"index": 0, "item": "A", "answer": "alpha"},
+          {"index": 1, "item": "B", "answer": "beta"}
+        ],
+        "joined": true
+      },
+      "calls": {"seed": 1, "answered": 2, "sibling": 0, "failed": 0, "join": 1}
+    }
+  },
+  {
+    "id": "resume-branch-write",
+    "request": {"kind": "branch-write", "policy": "best"},
+    "answers": [{"prompt": "review", "answer": "approved"}],
+    "expect": {
+      "terminal": "complete",
+      "state": {
+        "answer": "parent",
+        "runs": {"a": {"before": 1, "answer": "approved"}, "b": {"done": true}},
+        "joined": true
+      },
+      "calls": {"seed": 1, "answered": 1, "sibling": 1, "failed": 0, "join": 1}
+    }
+  },
+  {
+    "id": "resume-branch-failure",
+    "request": {"kind": "branch-failure", "policy": "best"},
+    "answers": [{"prompt": "review", "answer": "declined"}],
+    "expect": {
+      "terminal": "complete",
+      "state": {
+        "answer": "parent",
+        "runs": {"a": {"before": 1, "answer": "declined"}, "b": {"done": true}},
+        "joined": true
+      },
+      "calls": {"seed": 1, "answered": 1, "sibling": 1, "failed": 1, "join": 1}
+    }
+  }
+]

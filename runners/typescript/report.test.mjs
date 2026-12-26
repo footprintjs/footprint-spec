@@ -61,3 +61,22 @@ test('an adapter crash invalidates only its dependent checks',async () => {
   assert.equal(errors.length,3);
   assert.ok(errors.every(r => r.id === 'loop' && r.writer === 'test'));
 });
+
+test('a claimed resume requires exactly one live and one fresh-process result',async () => {
+  const {report} = await inspect(fake);
+  const {id} = data.resumes[0];
+  report.claims.test.push(id);
+  const rows = report.results.filter(row => row.id === id);
+  assert.deepEqual(rows.map(r => r.check).sort(),['resume-live','resume-restart']);
+  for (const row of rows) row.status = 'pass';
+  assert.ok(checkReport(report,data));
+  for (const change of [
+    r => r.results = r.results.filter(row => row.id !== id || row.check !== 'resume-live'),
+    r => r.results.push(rows[1]),
+    r => r.results.find(row => row.id === id).status = 'unsupported',
+  ]) {
+    const copy = structuredClone(report);
+    change(copy);
+    assert.throws(() => checkReport(copy,data));
+  }
+});

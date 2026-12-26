@@ -7,17 +7,18 @@ const read = file => readFileSync(join(root,file));
 const cases = readdirSync(join(root,'cases')).filter(f => f.endsWith('.json')).sort()
   .map(file => ({id:file.slice(0,-5),file:'cases/'+file}));
 const scenarios = JSON.parse(read('checks/scenarios.json'));
+const resumes = JSON.parse(read('checks/resume.json'));
 const paths = [...required,...cases.map(entry => entry.file)].sort();
 const manifest = {
-  version:'1.0.0-rc.1',
+  version:'1.0.0-rc.2',
   record:{
-    revision:'fd68df7fd9bed217c515964e0c9360e87ecce34f',
-    document:'https://github.com/footprintjs/foottrace/blob/fd68df7fd9bed217c515964e0c9360e87ecce34f/docs/guides/record-contract.md'
+    revision:'0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4',
+    document:'https://github.com/footprintjs/foottrace/blob/0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4/docs/guides/record-contract.md'
   },
   settings:{writes:'delta',reads:'prefix',forkFailure:'fail-fast'},
   cases,
   groups:{
-    extensions:scenarios.filter(s => s.expect).map(s => s.id),
+    extensions:[...scenarios,...resumes].filter(s => s.expect).map(s => s.id),
     diagnostics:scenarios.filter(s => !s.expect).map(s => s.id),
   },
   files:Object.fromEntries(paths.map(path => [path,sha(read(path))])),

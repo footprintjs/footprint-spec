@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { scopes } from './scopes.mjs';
+import { resumeCase } from './resume.mjs';
 import { parse } from './bundle.mjs';
 
 const js = [process.execPath,fileURLToPath(new URL('./js-worker.mjs',import.meta.url))];
@@ -49,10 +50,12 @@ async function approval(command, item) {
 export function adapters(native) {
   return {
     javascript:{
+      resume:(item,mode) => resumeCase(item,mode),
       core:chart => invoke(js,{chart}),
       behavior:item => item.resume ? approval(js,item) : invoke(js,item.request)
     },
     rust:{
+      resume:(item,mode) => resumeCase(item,mode,native.bridge),
       core:chart => invoke([native.chart],chart),
       behavior:item => {
         if (item.resume) return approval([native.bridge],item);
