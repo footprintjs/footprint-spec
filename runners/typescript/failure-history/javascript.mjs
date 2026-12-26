@@ -8,12 +8,15 @@ console.info = console.error;
 const request = JSON.parse((await lines.next()).value);
 const {kind,policy}=request;
 const calls={seed:0,sibling:0,answered:0,failed:0,join:0,refused:0};
+const chain=kind==='chain';
+const stopping=chain && policy==='fail-fast';
+if(chain)calls.followup=0;
 const failure=Error('deliberate failure');
 const refusal=Error('invalid response');
 const ready=Promise.withResolvers();
 const release=Promise.withResolvers();
 const done=Promise.withResolvers();
-let attempted=false;
+let attempted=false,held=false;
 const ask=(s,key)=>{
   const value=interrupt(s,'review');
   if(value==='invalid'){
@@ -28,30 +31,47 @@ const builder=flowChart('seed',s=>{ calls.seed++; s.n=1; },'seed');
 if(kind==='questions'){
   for(const key of ['first','second']) builder.addFunction(key,s=>ask(s,key),key);
 } else {
-  builder.addListOfFunction([
-    {id:'a',name:'a',fn:async s=>{
-      if(kind==='late') await ready.promise;
-      if(kind==='resumed') ask(s,'answer');
-      s.partial=1;
-      calls.failed++;
-      throw failure;
-    }},
-    {id:'b',name:'b',fn:async s=>{
+  const first={id:'a',name:'a',fn:async s=>{
+    if(kind==='late'||chain) await ready.promise;
+    if(kind==='resumed') ask(s,'answer');
+    s.partial=1;
+    calls.failed++;
+    throw failure;
+  }};
+  const options={failFast:policy==='fail-fast'};
+  if(chain){
+    const child=flowChart('hold',async ()=>{
+      calls.sibling++;
+      held=true;
+      ready.resolve();
+      if(stopping)await release.promise;
+      done.resolve();
+    },'hold').addFunction('followup',()=>{calls.followup++;},'followup').build();
+    builder.addListOfFunction([first],options)
+      .addSubFlowChart('b',child,'b',{inputMapper:()=>({}),outputMapper:()=>({})});
+  } else {
+    builder.addListOfFunction([first,{id:'b',name:'b',fn:async s=>{
       calls.sibling++;
       if(kind!=='late'){s.ok=true;return;}
       ready.resolve();
       await release.promise;
       attempted=true;
       try { s.late=true; } finally { done.resolve(); }
-    }}
-  ],{failFast:policy==='fail-fast'});
+    }}],options);
+  }
 }
 const flow=builder.addFunction('join',s=>{calls.join++;s.joined=true;},'join').build();
 const executor=new FlowChartExecutor(flow,{commitValues:'delta',writeProvenance:'reads-prefix'});
 const snapshot=()=>{
-  const {sharedState:state,initialState,commitLog,resumePrefixGap}=executor.getSnapshot({resumePrefix:true});
+  const {sharedState:state,initialState,commitLog,resumePrefixGap,subflowResults}=executor.getSnapshot({resumePrefix:true});
   if(resumePrefixGap!==undefined) assert.equal(resumePrefixGap,'resume-prefix-unavailable');
-  return structuredClone({state,record:{initialState,commitLog},
+  const children={};
+  if(chain)for(const [key,result] of Object.entries(subflowResults??{})){
+    if(key.includes('#'))continue;
+    const child=result.treeContext;
+    children[key]={state:child.globalContext,record:{initialState:child.initialState,commitLog:child.history}};
+  }
+  return structuredClone({state,children,record:{initialState,commitLog},
     coverage:resumePrefixGap?'since-restore':'full'});
 };
 let {save,answer}=request;
@@ -71,12 +91,13 @@ for(;;){
     break;
   }
   const row={...snapshot(),terminal,calls};
-  if(kind==='late'){
+  if(chain)row.held=held;
+  if(kind==='late'||stopping){
     const closed=snapshot();
     release.resolve();
     await done.promise;
     await new Promise(resolve=>setImmediate(resolve));
-    row.attempted=attempted;
+    if(!chain)row.attempted=attempted;
     assert.deepEqual(snapshot(),closed,'late change');
     row.closed=true;
   }

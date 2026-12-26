@@ -1,8 +1,8 @@
 //! Read one current reply per line. No expected values enter this worker.
-use footprint_rs::{Error, FailureKind, FailurePolicy, Flow, Options, Outcome, Scope, Stage};
+use footprint_rs::{Error, FailureKind, FailurePolicy, Flow, Mapping, Options, Outcome, Scope, Stage};
 use serde_json::{Value, json};
 use std::io::{self, Write};
-use std::sync::{Mutex, atomic::{AtomicUsize, Ordering::SeqCst}, mpsc::channel};
+use std::sync::{Arc, Mutex, atomic::{AtomicUsize, Ordering::SeqCst}, mpsc::channel};
 use std::time::Duration;
 
 static SEED: AtomicUsize = AtomicUsize::new(0);
@@ -10,12 +10,13 @@ static SIBLING: AtomicUsize = AtomicUsize::new(0);
 static ANSWERED: AtomicUsize = AtomicUsize::new(0);
 static REFUSED: AtomicUsize = AtomicUsize::new(0);
 static FAILED: AtomicUsize = AtomicUsize::new(0);
+static FOLLOWUP: AtomicUsize = AtomicUsize::new(0);
 static JOIN: AtomicUsize = AtomicUsize::new(0);
 
 fn calls() -> Value {
     json!({"seed":SEED.load(SeqCst), "sibling":SIBLING.load(SeqCst),
            "answered":ANSWERED.load(SeqCst),"failed":FAILED.load(SeqCst),
-           "refused":REFUSED.load(SeqCst),"join":JOIN.load(SeqCst)})
+           "refused":REFUSED.load(SeqCst),"followup":FOLLOWUP.load(SeqCst),"join":JOIN.load(SeqCst)})
 }
 
 fn ask(s: &mut Scope<'_>, key: &str) -> footprint_rs::Result<()> {
@@ -38,11 +39,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err("unknown policy".into()),
     };
     let late = input["kind"] == "late";
+    let chain = input["kind"] == "chain";
+    let stopping = chain && policy == FailurePolicy::FailFast;
     let resumed = input["kind"] == "resumed";
     let (ready, start) = channel();
     let (release, held) = channel();
     let (tell, done) = channel();
-    let (start, held) = (Mutex::new(start), Mutex::new(held));
+    let (start, held) = (Mutex::new(start), Arc::new(Mutex::new(held)));
     let watchdog = Duration::from_secs(5);
     let seed = Flow::new().stage("seed", |s| {
         SEED.fetch_add(1,SeqCst);
@@ -53,13 +56,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         seed.fork_with(vec![
             Stage::new("a",move |s| {
-                if late { start.lock().unwrap().recv_timeout(watchdog).unwrap(); }
+                if late || chain { start.lock().unwrap().recv_timeout(watchdog).unwrap(); }
                 if resumed { ask(s,"answer")?; }
                 s.set("partial",1)?;
                 FAILED.fetch_add(1,SeqCst);
                 Err(Error("deliberate failure".into()))
             }),
             Stage::new("b",move |s| {
+                if chain {
+                    let (ready, held) = (ready.clone(), Arc::clone(&held));
+                    let child = Flow::new().stage("hold", move |_| {
+                        SIBLING.fetch_add(1,SeqCst);
+                        ready.send(()).unwrap();
+                        if stopping { held.lock().unwrap().recv_timeout(watchdog).unwrap(); }
+                        Ok(())
+                    }).stage("followup", |_| {
+                        FOLLOWUP.fetch_add(1,SeqCst);
+                        Ok(())
+                    });
+                    let result = s.mount("child", &child, &Mapping::default());
+                    if stopping {
+                        // Observe the mount returning before sampling follow-up calls.
+                        tell.send(result.as_ref().err().map(|e| e.kind()) == Some(FailureKind::BranchStopped)).unwrap();
+                    }
+                    return result;
+                }
                 SIBLING.fetch_add(1,SeqCst);
                 if !late {return s.set("ok",true);}
                 ready.send(()).unwrap();
@@ -99,10 +120,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         row["state"]=json!(run.state);
         row["record"]=json!(run.record);
         row["coverage"]=json!("full");
-        if late {
+        if chain {
+            row["held"]=json!(SIBLING.load(SeqCst)==1);
+            row["children"]=json!(run.children);
+        }
+        if late || stopping {
             release.send(())?;
             let rejected=done.recv_timeout(watchdog)?;
-            row["attempted"]=json!(true);
+            if late { row["attempted"]=json!(true); }
             row["closed"]=json!(rejected && row["record"]==json!(executor.snapshot().unwrap().record));
         }
         row["calls"]=calls();

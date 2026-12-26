@@ -1,3 +1,4 @@
+import {nativeIdentity,verifyNative} from './identity.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,mkdirSync,writeFileSync,existsSync} from 'node:fs';
@@ -19,8 +20,8 @@ const {scopes}=await part('scopes');
 const git=(source,...args)=>execFileSync('git',args,{cwd:source,encoding:'utf8'}).trim();
 const raw=readFileSync(new URL('./cases.json',import.meta.url),'utf8');
 const test=parse(raw);
-assert.equal(test.version,'0.1.0');
-assert.equal(sha(raw),'9f9614fe9d8dd702ba7d00a7449a64360b8e7c75550226128b1c285b874c4a78');
+assert.equal(test.version,'0.2.0');
+assert.equal(sha(raw),'47516127e88828e20b59fed010548860322dca9db879800e61831dd1b1ab8960');
 const data=load(spec,test.base);
 for(const item of test.cases)policy(item,data.manifest.settings);
 const inputs=JSON.parse(readFileSync(join(bin,'inputs.json'),'utf8'));
@@ -29,6 +30,12 @@ for (const source of [spec,swift,rust]) {
 }
 assert.equal(git(swift,'rev-parse','HEAD'),inputs.swift,'rebuild Swift probes');
 assert.equal(git(rust,'rev-parse','HEAD'),inputs.rust,'rebuild Rust probes');
+verifyNative(inputs.proof,nativeIdentity(git(spec,'rev-parse','HEAD'),bin,inputs.chart));
+// Use the workers' exact command and inherited environment. A loader passed
+// only to the parent must never label an unmodified child as a custom build.
+const script=`import {javascriptIdentity} from '${new URL('./identity.mjs',import.meta.url).href}';
+  console.log(JSON.stringify(await javascriptIdentity()));`;
+const javascript=JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'}));
 const native=rustTools(rust,bin);
 const targets={
   javascript:{command:[process.execPath,fileURLToPath(new URL('./javascript.mjs',import.meta.url))],restored:'since-restore'},
@@ -58,14 +65,14 @@ function version(name){
   }
   throw Error('missing package '+name);
 }
-const engines={javascript:version('footprintjs'),rust:native.revision,swift:git(swift,'rev-parse','HEAD')};
+const engines={javascript:version('footprintjs')+'+esm.'+javascript.sha256,rust:native.revision,swift:git(swift,'rev-parse','HEAD')};
 const header={
   revision:git(spec,'rev-parse','HEAD'),platform:[process.platform,process.arch,process.version,
     execFileSync('rustc',['-V'],{encoding:'utf8'}).trim(),execFileSync('swift',['--version'],{encoding:'utf8'}).split('\n')[0]].join(' '),
   engines,readers:{foottrace:version('foottrace'),rust:native.revision},
   claims:Object.fromEntries(Object.keys(engines).map(name=>[name,data.manifest.groups.extensions]))
 };
-assert.equal(engines.javascript,'17.0.0');
+assert.equal(version('footprintjs'),'17.0.0');
 assert.equal(header.readers.foottrace,'4.6.3');
 mkdirSync(out);
 const save=(file,value)=>writeFileSync(join(out,file+'.json'),JSON.stringify(value,null,2)+'\n');
@@ -125,5 +132,5 @@ for(const fixture of test.cases){
 assert.equal(new Set(rows.map(r=>r.id)).size,test.cases.length*3);
 save('evidence',evidence);
 save('report',{version:test.version,sha256:sha(raw),manifest:data.digest,originalChecked:true,swiftBuild:inputs.configuration,
-  revision:header.revision,platform:header.platform,engines,readers:header.readers,rows});
+  build:{...inputs.proof,javascript},revision:header.revision,platform:header.platform,engines,readers:header.readers,rows});
 console.log('Supplement',rows.filter(r=>r.status==='pass').length,'/',rows.length);

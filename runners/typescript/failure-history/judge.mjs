@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {scopes} from '../scopes.mjs';
 
 export function policy(request, settings) {
   const value = Object.hasOwn(request,'policy') ? request.policy : settings.forkFailure;
@@ -20,6 +21,12 @@ export function failure(run, {kind,expect}) {
     assert.equal(sibling,undefined,'late write published');
     assert.equal(writes(run,'runs\u001fb\u001flate').length,0,'late trace');
   }
+  if (kind==='chain'){
+    assert.equal(run.held,true,'branch did not reach the hold stage');
+    if(!expect.joins)assert.equal(run.closed,true,'unsettled cancellation');
+    assert.deepEqual(run.state,{n:1,runs:{a:{partial:1}},...(expect.joins?{joined:true}:{})});
+    return;
+  }
   if (kind==='resumed' || expect.joins===1) assert.deepEqual(sibling,{ok:true},'finished sibling lost');
   if (sibling!==undefined) assert.deepEqual(sibling,{ok:true});
   assert.deepEqual(run.state,{n:1,runs:{
@@ -33,6 +40,11 @@ export function outcome(row, fixture, calls) {
   assert.equal(calls.seed,1,'seed visits');
   assert.equal(calls.join,expect.joins,'join calls');
   assert.equal(stages(row,'join').length,expect.joins,'join record');
+  const expectedFollowup=expect.followup??0;
+  assert.equal(calls.followup??0,expectedFollowup,'follow-up calls');
+  const visits=Object.values(scopes(row)).flatMap(scope=>scope.record.commitLog)
+    .filter(c=>c.runtimeStageId.split('#')[0].split('/').at(-1)==='followup');
+  assert.equal(visits.length,expectedFollowup,'follow-up record');
   if(kind==='questions') {
     assert.equal(calls.answered,2,'answers');
     assert.equal(calls.refused,fixture.steps.filter(s=>s.refused).length,'refusals');

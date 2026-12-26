@@ -1,3 +1,4 @@
+import {nativeIdentity} from './identity.mjs';
 // Build the separate test probes against the same sources as the rc.2 tools.
 import {execFileSync} from 'node:child_process';
 import {readdirSync,mkdirSync,writeFileSync} from 'node:fs';
@@ -10,6 +11,13 @@ assert.ok(work,'node build.mjs RUST_SOURCE SWIFT_SOURCE DEDICATED_BUILD_DIR');
 const spec=resolve(process.env.FOOTPRINT_SPEC??fileURLToPath(new URL('../../../',import.meta.url)));
 const file=name=>fileURLToPath(new URL(name,import.meta.url));
 const {dependencyArgs}=await import(pathToFileURL(join(spec,'runners/typescript/native.mjs')));
+function cleanHead(path){
+  const git=(...args)=>execFileSync('git',args,{cwd:path,encoding:'utf8'}).trim();
+  assert.equal(git('status','--porcelain'),'','build from clean sources');
+  return git('rev-parse','HEAD');
+}
+const revisions=()=>[spec,rust,swift].map(cleanHead);
+const inputsAtStart=revisions();
 mkdirSync(work,{recursive:true});
 const artifacts=execFileSync('cargo',['build','--locked','--example','chart','--example','scenario',
   '--message-format=json'],{cwd:rust,encoding:'utf8'}).trim().split('\n').map(s=>JSON.parse(s));
@@ -34,7 +42,8 @@ execFileSync('swiftc',['-swift-version','6','-warnings-as-errors','-parse-as-lib
   '-module-cache-path',join(bin,'ModuleCache'),'-I',join(bin,'Modules'),...inputs,
   file('Probe.swift'),'-o',join(work,'swift-probe')],{stdio:'inherit'});
 
-const head=path=>execFileSync('git',['rev-parse','HEAD'],{cwd:path,encoding:'utf8'}).trim();
+assert.deepEqual(revisions(),inputsAtStart,'source revisions changed during build');
+const chart=join(bin,'footprint-chart');
 writeFileSync(join(work,'inputs.json'),JSON.stringify({
-  swift:head(swift),rust:head(rust),chart:join(bin,'footprint-chart'),configuration
+  swift:inputsAtStart[2],rust:inputsAtStart[1],chart,configuration,proof:nativeIdentity(inputsAtStart[0],work,chart)
 }));

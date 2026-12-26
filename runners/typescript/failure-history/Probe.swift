@@ -6,7 +6,8 @@ private enum ProbeError: Error { case failure, badInput }
 private struct Counts: Encodable, Sendable {
   var seed = 0, answered = 0, refused = 0, sibling = 0, failed = 0, join = 0
   var attempted = false
-  enum CodingKeys: String, CodingKey { case seed, answered, refused, sibling, failed, join }
+  var followup = 0
+  enum CodingKeys: String, CodingKey { case seed, answered, refused, sibling, failed, join, followup }
 }
 private typealias Counter = OSAllocatedUnfairLock<Counts>
 private struct Response: Encodable {
@@ -20,6 +21,7 @@ private struct Response: Encodable {
   var save: Data?
   var attempted: Bool?
   var closed: Bool?
+  var held: Bool?
   var waitID: UUID?
   var previous: UUID?
   var runID: UUID?
@@ -66,6 +68,19 @@ private func chart(_ kind: String, _ policy: ForkPolicy, _ calls: Counter) -> Fl
   let body: Flow
   if kind == "questions" {
     body = review(review(start, "first"), "second")
+  } else if kind == "chain" {
+    let first = Flow().stage("a") { scope in
+      for await _ in started {}
+      try fail(&scope)
+    }
+    let sibling = Flow().stage("hold") { _ in
+      calls.withLock { $0.sibling += 1 }
+      signal.finish()
+      if policy == .failFast {
+        while !Task.isCancelled { await Task.yield() }
+      }
+    }.stage("followup") { _ in calls.withLock { $0.followup += 1 } }
+    body = start.fork(flows: [("a", first), ("b", sibling)], policy: policy)
   } else if kind == "resumed" {
     body = start.fork(
       flows: [("a", review(Flow(), "answer")), ("b", Flow().then(other))],
@@ -145,6 +160,7 @@ private func chart(_ kind: String, _ policy: ForkPolicy, _ calls: Counter) -> Fl
     }
     let counts = calls.withLock { $0 }
     let late = kind == "late"
+    let stopping = kind == "chain" && request["policy"] == "fail-fast"
     try emit(
       Response(
         terminal: terminal, calls: counts, state: run.state, record: run.record,
@@ -153,6 +169,7 @@ private func chart(_ kind: String, _ policy: ForkPolicy, _ calls: Counter) -> Fl
           ? counts.attempted && run.state["joined"] == nil
             && !run.record.commitLog.contains {
               $0.runtimeStageId.hasPrefix("b#")
-            } : nil))
+            } : (stopping ? counts.followup == 0 : nil),
+        held: kind == "chain" ? counts.sibling == 1 : nil))
   }
 }

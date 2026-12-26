@@ -1,3 +1,4 @@
+import {timeline} from './timeline.mjs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {createInterface} from 'node:readline';
@@ -28,8 +29,9 @@ function processLeg([command,...args]){
   };
 }
 
-const keys=['answered','failed','join','refused','seed','sibling'];
-function totals(prior,leg){
+function totals(prior,leg,chain){
+  const keys=['answered','failed','join','refused','seed','sibling'];
+  if(chain || Object.hasOwn(leg,'followup'))keys.splice(2,0,'followup');
   assert.deepEqual(Object.keys(leg).sort(),keys);
   return Object.fromEntries(keys.map(k=>{
     assert.ok(Number.isSafeInteger(leg[k]) && leg[k]>=0,k);
@@ -41,13 +43,14 @@ export async function drive(fixture,settings,adapter,replay){
   const request={kind:fixture.kind,policy:policy(fixture,settings)};
   const steps=fixture.steps??[];
   const records=[],segments=[],refusals=[];
+  const seen=timeline();
   let worker=processLeg(adapter.command);
   let boundary,previous,save,prior={},index=0;
   const pids=[worker.pid];
   try {
     let row=await worker.send(request);
     for(let action=0;;action++){
-      const calls=totals(prior,row.calls);
+      const calls=totals(prior,row.calls,fixture.kind==='chain');
       const {save:privateSave,...visible}=row;
       if (row.terminal==='refused'){
         assert.equal(steps[action-1]?.refused,true,'unexpected refusal');
@@ -61,6 +64,7 @@ export async function drive(fixture,settings,adapter,replay){
           refusals.push({visible,unchangedWait:true});
         } else {
           history(row,boundary,adapter.restored);
+          seen.inspect(row);
           refusals.push({visible,points:replay(row),before:previous.state,unchangedWait:true});
         }
       } else {
@@ -85,6 +89,7 @@ export async function drive(fixture,settings,adapter,replay){
           else assert.deepEqual(child.record.initialState,{},'child base');
           coverage[key]=earlier?'since-restore':'full';
         }
+        seen.inspect(row);
         const points=replay(row);
         records.push({visible,coverage,points,totals:calls});
         if(action===steps.length){
@@ -103,6 +108,7 @@ export async function drive(fixture,settings,adapter,replay){
       if(step.mode==='restart'){
         await worker.end();
         boundary=previous;
+        seen.restart(adapter.restored);
         prior=calls;
         worker=processLeg(adapter.command);
         pids.push(worker.pid);

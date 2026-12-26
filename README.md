@@ -38,7 +38,7 @@ The lockfile pins FootPrintJS 17.0.0 and Foottrace 4.6.3. The runner compiles th
 
 ## Compare fork failures and restored history
 
-The optional [failure and history checks](runners/typescript/failure-history/README.md) add 11 cases per engine. They cover fork policy, late writes, refusing an answer and the history a reader can see after a restart. Each engine keeps its own checkpoint format. The original 1.0.0-rc.2 manifest and its scores stay unchanged.
+The optional [failure and history checks](runners/typescript/failure-history/README.md) add 13 cases per engine. They cover fork policy, cancellation before a second stage, late writes, refusing an answer and the history a reader can see after a restart. Each engine keeps its own checkpoint format. The original 1.0.0-rc.2 manifest and its scores stay unchanged.
 
 ## Implement another language
 
