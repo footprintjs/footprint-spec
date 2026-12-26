@@ -1,0 +1,113 @@
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import assert from 'node:assert/strict';
+import {history,policy,outcome,pause,validateChain} from './judge.mjs';
+
+function processLeg([command,...args]){
+  const child=spawn(command,args,{timeout:15000});
+  const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  const closed=once(child,'close');
+  let errors='';
+  child.stderr.on('data',data=>{errors=(errors+data).slice(-2000);});
+  return {
+    pid:child.pid,
+    async send(message){
+      child.stdin.write(JSON.stringify(message)+'\n');
+      const next=await lines.next();
+      assert.ok(!next.done,errors||'worker closed before reply');
+      return JSON.parse(next.value);
+    },
+    async end(){
+      child.stdin.end();
+      const rest=await lines.next();
+      assert.deepEqual(await closed,[0,null],errors);
+      assert.equal(rest.done,true,'unexpected extra reply');
+    },
+    stop(){if(child.exitCode===null && !child.signalCode)child.kill();}
+  };
+}
+
+const keys=['answered','failed','join','refused','seed','sibling'];
+function totals(prior,leg){
+  assert.deepEqual(Object.keys(leg).sort(),keys);
+  return Object.fromEntries(keys.map(k=>{
+    assert.ok(Number.isSafeInteger(leg[k]) && leg[k]>=0,k);
+    return [k,(prior[k]??0)+leg[k]];
+  }));
+}
+
+export async function drive(fixture,settings,adapter,replay){
+  const request={kind:fixture.kind,policy:policy(fixture,settings)};
+  const steps=fixture.steps??[];
+  const records=[],segments=[],refusals=[];
+  let worker=processLeg(adapter.command);
+  let boundary,previous,save,prior={},index=0;
+  const pids=[worker.pid];
+  try {
+    let row=await worker.send(request);
+    for(let action=0;;action++){
+      const calls=totals(prior,row.calls);
+      const {save:privateSave,...visible}=row;
+      if (row.terminal==='refused'){
+        assert.equal(steps[action-1]?.refused,true,'unexpected refusal');
+        assert.deepEqual(privateSave,save,'refusal changed checkpoint');
+        assert.deepEqual(calls,{...records.at(-1).totals,refused:1});
+        // Inspect a refused attempt before retrying. It can disappear on the
+        // next resume. Swift returns only the unchanged private wait here.
+        if(adapter.segments) {
+          assert.equal(row.state,undefined);
+          assert.equal(row.record,undefined);
+          refusals.push({visible,unchangedWait:true});
+        } else {
+          history(row,boundary,adapter.restored);
+          refusals.push({visible,points:replay(row),before:previous.state,unchangedWait:true});
+        }
+      } else {
+        assert.ok(!steps[action-1]?.refused,'expected refusal');
+        if (row.segment) {
+          assert.equal(adapter.segments,true);
+          assert.equal(row.terminal,'paused');
+          assert.equal(row.coverage,boundary?adapter.restored:'full');
+          const start=segments.at(-1)?.end??0;
+          segments.push({id:row.waitID,run:row.runID,previous:row.previous??null,
+            start,end:start+row.record.commitLog.length,base:row.record.initialState,state:row.state});
+          validateChain(segments);
+          if(previous){
+            assert.deepEqual(row.record.initialState,previous.state);
+            assert.ok(!row.record.commitLog.some(c=>c.runtimeStageId.startsWith('seed#')));
+          } else history(row,undefined,adapter.restored);
+        } else history(row,boundary,adapter.restored);
+        const coverage={root:row.segment && previous?'wait-segment':row.coverage};
+        for(const [key,child] of Object.entries(row.children??{})){
+          const earlier=boundary?.children?.[key];
+          if(earlier) assert.deepEqual(child.record.initialState,earlier.state,'child restore base');
+          else assert.deepEqual(child.record.initialState,{},'child base');
+          coverage[key]=earlier?'since-restore':'full';
+        }
+        const points=replay(row);
+        records.push({visible,coverage,points,totals:calls});
+        if(action===steps.length){
+          outcome(row,fixture,calls);
+          await worker.end();
+          return {policy:request.policy,pids,records,segments,refusals};
+        }
+        pause(row,fixture,index,calls);
+        assert.ok(privateSave,'missing save');
+        save=privateSave;
+        previous=row;
+      }
+      const step=steps[action];
+      assert.ok(step && ['restart','live'].includes(step.mode),'unexpected extra wait');
+      if(!step.refused) index++;
+      if(step.mode==='restart'){
+        await worker.end();
+        boundary=previous;
+        prior=calls;
+        worker=processLeg(adapter.command);
+        pids.push(worker.pid);
+        row=await worker.send({...request,save,answer:step.answer});
+      } else row=await worker.send({answer:step.answer});
+    }
+  } finally {worker.stop();}
+}

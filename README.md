@@ -36,6 +36,10 @@ node run.mjs /path/to/footprint-rust /path/to/results
 
 The lockfile pins FootPrintJS 17.0.0 and Foottrace 4.6.3. The runner compiles the native examples and a [small probe](runners/rust/) using the same locked Rust dependencies. It emits a verdict report, evidence by case and a separate approval history comparison. It exits unsuccessfully if a required or claimed check fails. Optional behavior tests and historical record differences have distinct scopes. Read the [runner guide](runners/typescript/README.md) for reproduction and interpretation.
 
+## Compare fork failures and restored history
+
+The optional [failure and history checks](runners/typescript/failure-history/README.md) add 11 cases per engine. They cover fork policy, late writes, refusing an answer and the history a reader can see after a restart. Each engine keeps its own checkpoint format. The original 1.0.0-rc.2 manifest and its scores stay unchanged.
+
 ## Implement another language
 
 1. Export the bundle. Validate its digest, version and references before running.

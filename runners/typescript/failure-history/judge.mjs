@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+
+export function policy(request, settings) {
+  const value = Object.hasOwn(request,'policy') ? request.policy : settings.forkFailure;
+  assert.ok(['fail-fast','best-effort'].includes(value),'unknown failure policy');
+  return value;
+}
+const stages = (run,name) => run.record.commitLog.filter(e=>e.runtimeStageId.split('#')[0]===name);
+const writes = (run,path) => run.record.commitLog.flatMap(e=>e.trace??[]).filter(t=>t.path===path);
+
+export function failure(run, {kind,expect}) {
+  assert.equal(run.terminal,expect.terminal,'outcome');
+  assert.equal(run.state.n,1,'seed state');
+  assert.equal(run.state.runs?.a?.partial,1,'missing pre-error write');
+  assert.equal(writes(run,'runs\u001fa\u001fpartial').length,1,'pre-error trace');
+  const sibling = run.state.runs.b;
+  if (kind==='late') {
+    assert.equal(run.attempted,true,'late writer actually ran');
+    assert.equal(run.closed,true,'closed snapshot changed');
+    assert.equal(sibling,undefined,'late write published');
+    assert.equal(writes(run,'runs\u001fb\u001flate').length,0,'late trace');
+  }
+  if (kind==='resumed' || expect.joins===1) assert.deepEqual(sibling,{ok:true},'finished sibling lost');
+  if (sibling!==undefined) assert.deepEqual(sibling,{ok:true});
+  assert.deepEqual(run.state,{n:1,runs:{
+    a:kind==='resumed'?{answer:'yes',partial:1}:{partial:1},
+    ...(sibling ? {b:sibling}:{})},...(expect.joins?{joined:true}:{})});
+}
+
+export function outcome(row, fixture, calls) {
+  const {kind,expect} = fixture;
+  assert.equal(row.terminal,expect.terminal);
+  assert.equal(calls.seed,1,'seed visits');
+  assert.equal(calls.join,expect.joins,'join calls');
+  assert.equal(stages(row,'join').length,expect.joins,'join record');
+  if(kind==='questions') {
+    assert.equal(calls.answered,2,'answers');
+    assert.equal(calls.refused,fixture.steps.filter(s=>s.refused).length,'refusals');
+    assert.deepEqual(row.state,{n:1,first:false,second:null,joined:true});
+    assert.equal(writes(row,'discard').length,0,'refused edit entered history');
+    assert.equal(calls.failed,0);
+    assert.equal(calls.sibling,0);
+  } else {
+    assert.equal(calls.failed,1,'deliberate failure callback');
+    assert.equal(calls.answered,kind==='resumed'?1:0);
+    assert.equal(calls.refused,0);
+    if(kind!=='fork'||expect.joins===1) assert.equal(calls.sibling,1,'sibling calls');
+    else assert.ok([0,1].includes(calls.sibling));
+    if (row.state.runs?.b) assert.equal(calls.sibling,1);
+    failure(row,fixture);
+  }
+}
+
+// Coverage is declared independently of replay. Absence of a seed is never
+// evidence of a valid restart. Require a boundary retained by the harness.
+export function history(row, boundary, planned) {
+  const full = row.coverage==='full';
+  assert.ok(full || row.coverage==='since-restore','unverified coverage');
+  assert.equal(row.coverage,boundary ? planned : 'full','history declaration');
+  assert.deepEqual(row.record.initialState,full ? {} : boundary.state,'restore base');
+  const seeds = stages(row,'seed');
+  assert.equal(seeds.length,full?1:0,'seed count in history');
+  if (full) {
+    assert.equal(row.record.commitLog[0],seeds[0],'seed order');
+    if (boundary) assert.deepEqual(row.record.commitLog.slice(0,boundary.record.commitLog.length),
+      boundary.record.commitLog,'lost prefix');
+  }
+}
+
+export function pause(row,fixture,index,calls) {
+  assert.equal(row.terminal,'paused');
+  assert.equal(row.prompt,'review');
+  assert.equal(calls.seed,1);
+  assert.equal(calls.join,0);
+  assert.equal(calls.answered,index);
+  assert.equal(calls.failed,0);
+  assert.ok(!stages(row,'join').length);
+  if(fixture.kind==='resumed') {
+    assert.equal(calls.sibling,1);
+    assert.deepEqual(row.state,{n:1,runs:{b:{ok:true}}});
+  } else {
+    assert.deepEqual(row.state,index===0?{n:1}:{n:1,first:false});
+  }
+}
+
+// Archive assembly is optional. These receipts belong to a trusted host.
+// A refusal never issues a new segment. State equality alone cannot link runs.
+export function validateChain(chain) {
+  assert.ok(chain.length);
+  const seen = new Set();
+  for(const [i,s] of chain.entries()){
+    assert.ok(s.run && s.id && !seen.has(s.id),'duplicate or missing identity');
+    seen.add(s.id);
+    assert.equal(s.run,chain[0].run,'different run');
+    assert.equal(s.previous,i===0?null:chain[i-1].id,'predecessor');
+    assert.equal(s.start,i===0?0:chain[i-1].end,'gap or overlap');
+    assert.ok(Number.isSafeInteger(s.end) && s.end>=s.start);
+    if(i) assert.deepEqual(s.base,chain[i-1].state,'segment state');
+  }
+}
+
+// Check only after running the corrected reply so a failure retains both
+// observations. Do not manufacture a snapshot from a private wait.
+export function checkRefusals(result,fixture) {
+  assert.equal(result.refusals.length,(fixture.steps??[]).filter(s=>s.refused).length);
+  for (const {visible,unchangedWait,before} of result.refusals) {
+    assert.equal(unchangedWait,true);
+    if(visible.record){
+      assert.deepEqual(visible.state,before,'refused draft in immediate snapshot');
+      assert.equal(writes(visible,'discard').length,0,'refused draft in history');
+    }
+  }
+}
