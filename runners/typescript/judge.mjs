@@ -1,3 +1,4 @@
+import {checkFork,checkJoin} from './write-evidence.mjs';
 import assert from 'node:assert/strict';
 import { stateAt } from 'foottrace';
 
@@ -106,11 +107,8 @@ export function scenario(actual,{expect,answers}) {
       // unrelated failure before either branch even started.
       const b = actual.state.runs?.b;
       if (!value) equal(actual.state,{n:1,runs:{a:{partial:1},...(b===undefined?{}:{b:{ok:true}})}},'failed state');
-      const partial = log.flatMap(entry => (entry.trace ?? [])
-        .filter(t => t.path==='runs\u001fa\u001fpartial').map(() => entry.runtimeStageId.split('#')[0]));
-      equal(partial,['a'],'pre-error write');
-      const visits = log.filter(b => b.runtimeStageId.split('#')[0] === 'join');
-      equal(visits.length,value ? 1 : 0,'join visits');
+      checkFork(actual);
+      checkJoin(actual,Number(value));
       if (value) equal(actual.state.joined,true,'joined');
       else equal(Object.hasOwn(actual.state,'joined'),false,'join must not run');
     } else equal(actual[key],value,key);

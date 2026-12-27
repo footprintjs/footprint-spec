@@ -1,3 +1,4 @@
+import {decode} from '../json.mjs';
 import {afterSibling} from './branches.mjs';
 import {timeline} from './timeline.mjs';
 import {spawn} from 'node:child_process';
@@ -18,7 +19,7 @@ function processLeg([command,...args]){
       child.stdin.write(JSON.stringify(message)+'\n');
       const next=await lines.next();
       assert.ok(!next.done,errors||'worker closed before reply');
-      return JSON.parse(next.value);
+      return decode(next.value);
     },
     async end(){
       child.stdin.end();

@@ -1,3 +1,4 @@
+import {checkFork,checkJoin,checkSet} from '../write-evidence.mjs';
 import assert from 'node:assert/strict';
 import {chainHistory,siblingAtPause} from './branches.mjs';
 import {scopes} from '../scopes.mjs';
@@ -14,9 +15,7 @@ export function failure(run, {kind,expect}) {
   assert.equal(run.terminal,expect.terminal,'outcome');
   assert.equal(run.state.n,1,'seed state');
   assert.equal(run.state.runs?.a?.partial,1,'missing pre-error write');
-  const partial=run.record.commitLog.flatMap(e=>(e.trace??[])
-    .filter(t=>t.path==='runs\u001fa\u001fpartial').map(()=>e.runtimeStageId.split('#')[0]));
-  assert.deepEqual(partial,['a'],'pre-error write must belong to branch a');
+  checkFork(run,kind==='resumed');
   const sibling = run.state.runs.b;
   if (kind==='late') {
     assert.equal(run.attempted,true,'late writer actually ran');
@@ -51,7 +50,7 @@ export function outcome(row, fixture, calls) {
   assert.equal(row.terminal,expect.terminal);
   assert.equal(calls.seed,1,'seed visits');
   assert.equal(calls.join,expect.joins,'join calls');
-  assert.equal(stages(row,'join').length,expect.joins,'join record');
+  checkJoin(row,expect.joins);
   const expectedFollowup=expect.followup??0;
   assert.equal(calls.followup??0,expectedFollowup,'follow-up calls');
   const visits=Object.values(scopes(row)).flatMap(scope=>scope.record.commitLog)
@@ -62,6 +61,10 @@ export function outcome(row, fixture, calls) {
     assert.equal(calls.answered,2,'answers');
     assert.equal(calls.refused,fixture.steps.filter(s=>s.refused).length,'refusals');
     assert.deepEqual(row.state,{n:1,first:false,second:null,joined:true});
+    const {commitLog,initialState}=row.record;
+    const first=checkSet(commitLog,'first','first',Object.hasOwn(initialState,'first') ? undefined : false);
+    const second=checkSet(commitLog,'second','second',null);
+    assert.ok(first<second,'second answer before first');
     assert.equal(writes(row,'discard').length,0,'refused edit entered history');
     assert.equal(calls.failed,0);
     assert.equal(calls.sibling,0);
@@ -99,7 +102,7 @@ export function pause(row,fixture,index,calls,refused=0) {
   assert.equal(calls.join,0);
   assert.equal(calls.answered,index);
   assert.equal(calls.failed,0);
-  assert.ok(!stages(row,'join').length);
+  checkJoin(row,0);
   assert.equal(calls.refused,refused,'pause refusals');
   assert.equal(calls.followup??0,0,'pause follow-up');
   if(fixture.kind==='resumed') {
@@ -107,6 +110,8 @@ export function pause(row,fixture,index,calls,refused=0) {
     assert.equal(calls.sibling,1);
     assert.deepEqual(row.state,{n:1,runs:{b:{ok:true}}});
   } else {
+    checkSet(row.record.commitLog,'first','first',index===0 ? undefined : false);
+    checkSet(row.record.commitLog,'second','second',undefined);
     assert.equal(calls.sibling,0,'unexpected sibling');
     assert.deepEqual(row.state,index===0?{n:1}:{n:1,first:false});
   }
@@ -137,6 +142,7 @@ export function checkRefusals(result,fixture) {
     assert.equal(unchangedWait,true);
     if(visible.record){
       assert.deepEqual(visible.state,before,'refused draft in immediate snapshot');
+      checkJoin(visible,0);
       assert.equal(writes(visible,'discard').length,0,'refused draft in history');
     }
   }

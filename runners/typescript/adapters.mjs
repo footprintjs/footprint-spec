@@ -1,3 +1,4 @@
+import {decode} from './json.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
@@ -27,7 +28,7 @@ async function approval(command, item, respond) {
     child.stdin.write(JSON.stringify(item.request)+'\n');
     const {value} = await lines.next();
     assert.ok(value,errors || 'missing pause');
-    const {prompt,save,calls} = JSON.parse(value);
+    const {prompt,save,calls} = decode(value);
     assert.deepEqual(calls,[1,1,0],'calls at pause');
     assert.ok(save,'missing continuation');
     const reply = {answer:respond(prompt)};
@@ -38,7 +39,11 @@ async function approval(command, item, respond) {
     assert.equal(code,0,errors || 'approval worker failed');
     assert.equal(next.done,restart,'unexpected resume count');
     const result = restart ? invoke(command,{...item.request,save,...reply}) : parse(next.value);
-    if (restart) result.calls = result.calls.map((n,i) => n+calls[i]);
+    if (restart) {
+      // Never coerce nulls or booleans to plausible counts by adding first.
+      assert.deepEqual(result.calls,[0,0,1],'calls after approval restart');
+      result.calls = result.calls.map((n,i) => n+calls[i]);
+    }
     return {...result,prompt};
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill();
@@ -57,7 +62,7 @@ export function adapters(native) {
       resume:(item,mode,reply) => runQuestions(item,mode,reply,native.bridge),
       core:chart => invoke([native.chart],chart),
       behavior:(item,reply) => {
-        if (item.resume) return approval([native.bridge],item,reply);
+        if (item.resume) return approval([native.bridge].flat(),item,reply);
         const raw = invoke([native.scenario],item.request);
         if (raw.terminal === 'failed') assert.equal(raw.message,'intentional','branch failure');
         return {terminal:raw.terminal,state:raw.run.state,record:raw.run.record};

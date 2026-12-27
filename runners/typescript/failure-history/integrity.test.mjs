@@ -1,3 +1,4 @@
+import {write} from '../test-records.mjs';
 import {timeline} from './timeline.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,14 +6,14 @@ import {drive} from './drive.mjs';
 import {outcome} from './judge.mjs';
 
 const empty = runtimeStageId => ({runtimeStageId,trace:[]});
-const seed=empty('seed#0');
+const seed=write('seed#0','n',1);
 const calls={seed:1,answered:0,sibling:0,failed:0,refused:0,join:0};
 const wait=(state,log,answered)=>({state,prompt:'review',terminal:'paused',calls:{...calls,answered},
   coverage:'full',record:{initialState:{},commitLog:log}});
 const paused=wait({n:1},[seed,empty('first#1')],0);
-const again=wait({n:1,first:false},[...paused.record.commitLog,empty('first#2'),empty('second#3')],1);
+const again=wait({n:1,first:false},[...paused.record.commitLog,write('first#2','first',false),empty('second#3')],1);
 const end={terminal:'complete',state:{n:1,first:false,second:null,joined:true},
-  record:{initialState:{},commitLog:[...again.record.commitLog,empty('second#4'),empty('join#5')]},
+  record:{initialState:{},commitLog:[...again.record.commitLog,write('second#4','second',null),write('join#5','joined',true)]},
   coverage:'full',calls:{...calls,answered:2,join:1}};
 
 // Feed observations to the real driver using the same line protocol as the native probes.
@@ -72,7 +73,7 @@ test('cancellation forbids the follow-up even with no writes, in the parent or c
   const fixture={kind:'late',expect:{terminal:'failed',joins:0}};
   const count={...calls,sibling:1,failed:1,followup:0};
   const run={state:{n:1,runs:{a:{partial:1}}},terminal:'failed',attempted:true,closed:true,
-    record:{initialState:{},commitLog:[seed,{runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]}]}};
+    record:{initialState:{},commitLog:[seed,write('a#1','runs.a.partial',1)]}};
   outcome(run,fixture,count);
   assert.throws(()=>outcome(run,fixture,{...count,followup:1}),/follow-up/);
   const bad=structuredClone(run);
@@ -107,7 +108,7 @@ test('the best-effort control needs both a call and a recorded visit',()=>{
   const fixture={kind:'chain',expect:{terminal:'complete',joins:1,followup:1}};
   const count={...calls,sibling:1,failed:1,followup:1,join:1};
   const row={state:{n:1,runs:{a:{partial:1}},joined:true},terminal:'complete',held:true,
-    record:{commitLog:[seed,{runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]},empty('join#1')]},
+    record:{commitLog:[seed,write('a#1','runs.a.partial',1),write('join#1','joined',true)]},
     children:{b:{state:{},record:{initialState:{},commitLog:[empty('hold#0'),empty('followup#1')]}}}};
   outcome(row,fixture,count);
   assert.throws(()=>outcome(row,fixture,{...count,followup:0}),/follow-up calls/);
@@ -127,7 +128,7 @@ test('the successful sibling must hold then follow up in one child without writi
   const fixture={kind:'chain',expect:{terminal:'complete',joins:1,followup:1}};
   const count={...calls,sibling:1,failed:1,followup:1,join:1};
   const row={state:{n:1,runs:{a:{partial:1}},joined:true},terminal:'complete',held:true,
-    record:{commitLog:[seed,{runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]},empty('b#2'),empty('join#5')]},
+    record:{commitLog:[seed,write('a#1','runs.a.partial',1),empty('b#2'),write('join#5','joined',true)]},
     children:{b:{state:{},record:{initialState:{},commitLog:[empty('b/hold#3'),empty('b/followup#4')]}}}};
   outcome(row,fixture,count);
   for(const change of [
@@ -145,10 +146,11 @@ test('the successful sibling must hold then follow up in one child without writi
 });
 
 test('a completed sibling stays finished after live, full and partial restores',async()=>{
-  const b={...empty('b#2'),trace:[{path:'runs\u001fb\u001fok'}],overwrite:{runs:{b:{ok:true}}}};
-  const a={...empty('a#3'),trace:[{path:'runs\u001fa\u001fpartial'}]};
+  const b=write('b#2','runs.b.ok',true);
+  const a={runtimeStageId:'a#3',overwrite:{runs:{a:{answer:'yes',partial:1}}},
+    trace:['answer','partial'].map(k=>({path:'runs\u001fa\u001f'+k,verb:'set'}))};
   const atPause={...wait({n:1,runs:{b:{ok:true}}},[seed,b,{...empty('b#2'),phase:'repeat'}],0),
-    calls:{...calls,sibling:1},children:{b:{state:{ok:true},record:{initialState:{},commitLog:[{runtimeStageId:'b#0',trace:[{path:'ok'}],overwrite:{ok:true}}]}}}};
+    calls:{...calls,sibling:1},children:{b:{state:{ok:true},record:{initialState:{},commitLog:[write('b#0','ok',true)]}}}};
   for(const [mode,restored] of [['live','full'],['restart','full'],['restart','since-restore']]){
     const suffix=restored==='since-restore';
     const step={mode,answer:'yes'};

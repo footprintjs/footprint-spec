@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkSet} from '../write-evidence.mjs';
 import {scopes} from '../scopes.mjs';
 
 const stage = entry => entry.runtimeStageId.split('#')[0].split('/').at(-1);
@@ -49,6 +50,7 @@ export function siblingAtPause(row) {
   assert.equal(visits[0],visit,'sibling visit order');
   assert.ok(visits.length<=2 && visits.slice(1).every(e=>
     e.runtimeStageId===visit.runtimeStageId && e.phase==='repeat'),'extra sibling phase');
+  checkSet(log,'b','runs\u001fb\u001fok',true);
   assert.deepEqual(log.filter(siblingWrite),[visit],'sibling write');
   assert.deepEqual(visit.trace.map(t=>t.path),['runs\u001fb\u001fok'],'sibling trace');
   const children=Object.entries(row.children??{}).filter(([name])=>isSibling(name));
@@ -60,6 +62,7 @@ export function siblingAtPause(row) {
     assert.ok(first && stage(first)==='b' && first.phase===undefined,'child visit');
     assert.ok(rest.length<=1 && rest.every(e=>e.phase==='repeat' &&
       e.runtimeStageId===first.runtimeStageId),'repeated child visit');
+    checkSet(entries,'b','ok',true);
     assert.deepEqual(entries.flatMap(e=>e.trace).map(t=>t.path),['ok'],'child edits');
   }
 }

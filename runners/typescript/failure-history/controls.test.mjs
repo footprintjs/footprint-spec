@@ -1,3 +1,4 @@
+import {write} from '../test-records.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {policy,outcome,history,validateChain,checkRefusals,pause} from './judge.mjs';
@@ -5,10 +6,10 @@ import {policy,outcome,history,validateChain,checkRefusals,pause} from './judge.
 const settings={forkFailure:'fail-fast'};
 const strict={kind:'fork',expect:{terminal:'failed',joins:0}};
 const calls={seed:1,answered:0,sibling:0,refused:0,failed:1,join:0};
-const seed={runtimeStageId:'seed#0',trace:[{path:'n'}]};
+const seed=write('seed#0','n',1);
 const failed=()=>({state:{n:1,runs:{a:{partial:1}}},terminal:'failed',
   record:{initialState:{},commitLog:[structuredClone(seed),
-    {runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]}]}});
+    write('a#1','runs.a.partial',1)]}});
 test('inherit, override and reject unknown or absent bundle policies',()=>{
   assert.equal(policy({},settings),'fail-fast');
   assert.equal(policy({policy:'best-effort'},settings),'best-effort');
@@ -21,6 +22,7 @@ test('allow either legal order, reject missing, duplicated or misplaced branch w
   outcome(failed(),strict,calls);
   const sibling=failed();
   sibling.state.runs.b={ok:true};
+  sibling.record.commitLog.push(write('b#2','runs.b.ok',true));
   outcome(sibling,strict,{...calls,sibling:1});
   for(const change of [r=>delete r.state.runs.a,r=>r.record.commitLog.pop(),
     r=>r.state.partial=1,r=>r.record.commitLog.push(r.record.commitLog[1]),
@@ -45,7 +47,7 @@ test('late test requires a real attempt and a stable record',()=>{
 });
 test('the earlier sibling must actually have finished before answering',()=>{
   const row={terminal:'paused',prompt:'review',state:{n:1,runs:{b:{ok:true}}},
-    record:{initialState:{},commitLog:[seed,{runtimeStageId:'b#2',trace:[{path:'runs\u001fb\u001fok'}]}]}};
+    record:{initialState:{},commitLog:[seed,write('b#2','runs.b.ok',true)]}};
   const before={...calls,failed:0,sibling:1};
   pause(row,{kind:'resumed'},0,before);
   assert.throws(()=>pause(row,{kind:'resumed'},0,{...before,sibling:0}));
@@ -113,8 +115,8 @@ test('the branch that failed must own the recorded pre-error write',()=>{
 });
 
 test('both sibling names describe a single completed visit',()=>{
-  const b={runtimeStageId:'b#2',trace:[{path:'runs\u001fb\u001fok'}]};
-  const child={state:{ok:true},record:{initialState:{},commitLog:[{runtimeStageId:'b#0',trace:[{path:'ok'}]}]}};
+  const b=write('b#2','runs.b.ok',true);
+  const child={state:{ok:true},record:{initialState:{},commitLog:[write('b#0','ok',true)]}};
   const check=children=>pause({terminal:'paused',prompt:'review',state:{n:1,runs:{b:{ok:true}}},
     record:{initialState:{},commitLog:[seed,b]},children},{kind:'resumed'},0,{...calls,failed:0,sibling:1});
   check({b:child});

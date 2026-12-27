@@ -1,3 +1,4 @@
+import {decode} from '../json.mjs';
 import {nativeIdentity,verifyNative} from './identity.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -78,7 +79,7 @@ mkdirSync(out);
 const save=(file,value)=>writeFileSync(join(out,file+'.json'),JSON.stringify(value,null,2)+'\n');
 {
   const binary=inputs.chart;
-  const observed=JSON.parse(execFileSync(process.execPath,['scripts/scenarios.mjs'],{cwd:swift,
+  const observed=decode(execFileSync(process.execPath,['scripts/scenarios.mjs'],{cwd:swift,
     env:{...process.env,FOOTPRINT_SPEC:spec,FOOTPRINT_CHART:binary},encoding:'utf8'}));
   assert.equal(observed.manifest,data.digest);
   assert.deepEqual(observed.unsupported,[]);

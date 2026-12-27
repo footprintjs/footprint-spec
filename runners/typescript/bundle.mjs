@@ -1,3 +1,4 @@
+import {decode} from './json.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -13,24 +14,7 @@ export const verifyDigest = (bytes, digest) => assert.equal(sha(bytes), digest, 
 const same = (a,b) => assert.deepEqual([...a].sort(), [...b].sort());
 const distinct = items => assert.equal(new Set(items).size, items.length, 'duplicate ID');
 
-// JSON.parse alone silently accepts a duplicate key. Check the original tokens,
-// including escaped spellings, before trusting any parsed document.
-export function parse(raw) {
-  const value = JSON.parse(raw, (_, item) => Object.is(item,-0) ? 0 : item);
-  const keys = [];
-  for (const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
-    if (token === '{') keys.push(new Set());
-    else if (token === '}') keys.pop();
-    else if (token.endsWith(':')) {
-      const key = JSON.parse(token.slice(0,-1));
-      assert.ok(!keys.at(-1).has(key), 'duplicate property '+key);
-      keys.at(-1).add(key);
-    } else if (!token.startsWith('"')) {
-      assert.ok(/^-?\d+$/.test(token) && Number.isSafeInteger(Number(token)), 'portable integer required');
-    }
-  }
-  return value;
-}
+export const parse = raw => decode(raw,{portable:true});
 
 const validators = new Map();
 function schema(def, value) {
