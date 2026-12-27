@@ -28,6 +28,13 @@ export function checkSet(log,owner,path,value) {
   return position;
 }
 
+export function checkSeed(log,full) {
+  const visits=log.filter(entry=>stage(entry)==='seed');
+  assert.equal(visits.length,full ? 1 : 0,'seed count in history');
+  const index=checkSet(log,'seed','n',full ? 1 : undefined);
+  if(full)assert.equal(index,0,'seed order');
+}
+
 export function checkJoin(row,expected){
   const log=row.record.commitLog;
   const visits=Object.values(scopes(row)).flatMap(scope=>scope.record.commitLog)

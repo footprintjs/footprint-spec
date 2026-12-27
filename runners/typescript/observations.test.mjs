@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {load} from './bundle.mjs';
 import {scenario} from './judge.mjs';
-import {outcome,checkRefusals} from './failure-history/judge.mjs';
+import {history,outcome,checkRefusals} from './failure-history/judge.mjs';
 
 const data=load();
 const seed=write('seed#0','n',1);
@@ -29,6 +29,17 @@ for (const [name,check] of [
       [{...seed,trace:[...seed.trace,...join.trace],overwrite:{n:1,joined:true}},a,b,
         {runtimeStageId:'join#3',trace:[]}],
     ])assert.throws(()=>check(row(log)));
+  });
+  test(name+' requires the seed value at the start, even if a later stage writes it',()=>{
+    const run=entry=>{
+      if(name==='companion') history({...entry,coverage:'full'},undefined,'full');
+      check(entry);
+    };
+    run(row([seed,b,a,join]));
+    const late={...join,overwrite:{n:1,joined:true},trace:[...seed.trace,...join.trace]};
+    assert.throws(()=>run(row([{runtimeStageId:'seed#0',trace:[]},b,a,late])));
+    assert.throws(()=>run(row([seed,b,a,late])));
+    assert.throws(()=>run(row([b,seed,a,join])));
   });
   test(name+' requires a real set by each owner with the promised value',()=>{
     check(row([seed,a,b,join]));
@@ -73,4 +84,12 @@ test('a refusal cannot join even when the draft and joined flag are absent',()=>
     visible:{state:{n:1},record:{commitLog:[{runtimeStageId:id,trace:[]}]}}}]},{steps:[{refused:true}]});
   check('first#2');
   assert.throws(()=>check('join#2'));
+});
+
+test('a suffix cannot write n again under another name',()=>{
+  const boundary={state:{n:1}};
+  const run=commitLog=>history({coverage:'since-restore',record:{initialState:{n:1},commitLog}},
+    boundary,'since-restore');
+  run([]);
+  assert.throws(()=>run([write('first#9','n',1)]));
 });

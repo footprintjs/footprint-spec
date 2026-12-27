@@ -121,7 +121,7 @@ test('failure policies check join visits, even if the state marker is missing', 
   const best = data.scenarios.find(s => s.id === 'fork-best-effort');
   const event = {runtimeStageId:'join#3'};
   const stopped = {state:{n:1,runs:{a:{partial:1}}},terminal:'failed',
-    record:{commitLog:[write('a#1','runs.a.partial',1)]}};
+    record:{commitLog:[write('seed#0','n',1),write('a#1','runs.a.partial',1)]}};
   const log = stopped.record.commitLog;
   scenario(stopped,strict);
   assert.throws(() => scenario({...stopped,record:{commitLog:[...log,event]}},strict));

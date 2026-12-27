@@ -1,4 +1,4 @@
-import {checkFork,checkJoin,checkSet} from '../write-evidence.mjs';
+import {checkFork,checkJoin,checkSeed,checkSet} from '../write-evidence.mjs';
 import assert from 'node:assert/strict';
 import {chainHistory,siblingAtPause} from './branches.mjs';
 import {scopes} from '../scopes.mjs';
@@ -8,7 +8,6 @@ export function policy(request, settings) {
   assert.ok(['fail-fast','best-effort'].includes(value),'unknown failure policy');
   return value;
 }
-const stages = (run,name) => run.record.commitLog.filter(e=>e.runtimeStageId.split('#')[0]===name);
 const writes = (run,path) => run.record.commitLog.flatMap(e=>e.trace??[]).filter(t=>t.path===path);
 
 export function failure(run, {kind,expect}) {
@@ -86,13 +85,9 @@ export function history(row, boundary, planned) {
   assert.ok(full || row.coverage==='since-restore','unverified coverage');
   assert.equal(row.coverage,boundary ? planned : 'full','history declaration');
   assert.deepEqual(row.record.initialState,full ? {} : boundary.state,'restore base');
-  const seeds = stages(row,'seed');
-  assert.equal(seeds.length,full?1:0,'seed count in history');
-  if (full) {
-    assert.equal(row.record.commitLog[0],seeds[0],'seed order');
-    if (boundary) assert.deepEqual(row.record.commitLog.slice(0,boundary.record.commitLog.length),
-      boundary.record.commitLog,'lost prefix');
-  }
+  checkSeed(row.record.commitLog,full);
+  if (full && boundary) assert.deepEqual(row.record.commitLog.slice(0,boundary.record.commitLog.length),
+    boundary.record.commitLog,'lost prefix');
 }
 
 export function pause(row,fixture,index,calls,refused=0) {

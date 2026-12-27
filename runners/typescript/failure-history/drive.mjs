@@ -1,3 +1,4 @@
+import {checkSeed} from '../write-evidence.mjs';
 import {decode} from '../json.mjs';
 import {afterSibling} from './branches.mjs';
 import {timeline} from './timeline.mjs';
@@ -88,7 +89,7 @@ export async function drive(fixture,settings,adapter,replay){
           validateChain(segments);
           if(previous){
             assert.deepEqual(row.record.initialState,previous.state);
-            assert.ok(!row.record.commitLog.some(c=>c.runtimeStageId.startsWith('seed#')));
+            checkSeed(row.record.commitLog,false);
           } else history(row,undefined,adapter.restored);
         } else history(row,boundary,adapter.restored);
         const coverage={root:row.segment && previous?'wait-segment':row.coverage};

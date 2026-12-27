@@ -1,4 +1,4 @@
-import {checkFork,checkJoin} from './write-evidence.mjs';
+import {checkFork,checkJoin,checkSeed} from './write-evidence.mjs';
 import assert from 'node:assert/strict';
 import { stateAt } from 'foottrace';
 
@@ -107,6 +107,7 @@ export function scenario(actual,{expect,answers}) {
       // unrelated failure before either branch even started.
       const b = actual.state.runs?.b;
       if (!value) equal(actual.state,{n:1,runs:{a:{partial:1},...(b===undefined?{}:{b:{ok:true}})}},'failed state');
+      checkSeed(log,true);
       checkFork(actual);
       checkJoin(actual,Number(value));
       if (value) equal(actual.state.joined,true,'joined');
