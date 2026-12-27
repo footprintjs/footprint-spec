@@ -1,3 +1,4 @@
+import {afterSibling} from './branches.mjs';
 import {timeline} from './timeline.mjs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -52,6 +53,13 @@ export async function drive(fixture,settings,adapter,replay){
     for(let action=0;;action++){
       const calls=totals(prior,row.calls,fixture.kind==='chain');
       const {save:privateSave,...visible}=row;
+      // The declared adapter determines what proof is required. Removing
+      // the segment flag must not downgrade a pause to an ordinary snapshot.
+      const segmented=adapter.segments===true && row.terminal==='paused';
+      assert.equal(row.segment??false,segmented,'wait segment declaration');
+      if(fixture.kind==='questions' && Object.hasOwn(row,'children')){
+        assert.deepEqual(row.children,{},'unexpected child in question flow');
+      }
       if (row.terminal==='refused'){
         assert.equal(steps[action-1]?.refused,true,'unexpected refusal');
         assert.deepEqual(privateSave,save,'refusal changed checkpoint');
@@ -69,7 +77,7 @@ export async function drive(fixture,settings,adapter,replay){
         }
       } else {
         assert.ok(!steps[action-1]?.refused,'expected refusal');
-        if (row.segment) {
+        if (segmented) {
           assert.equal(adapter.segments,true);
           assert.equal(row.terminal,'paused');
           assert.equal(row.coverage,boundary?adapter.restored:'full');
@@ -90,6 +98,7 @@ export async function drive(fixture,settings,adapter,replay){
           coverage[key]=earlier?'since-restore':'full';
         }
         seen.inspect(row);
+        if(fixture.kind==='resumed' && previous)afterSibling(row,previous);
         const points=replay(row);
         records.push({visible,coverage,points,totals:calls});
         if(action===steps.length){
@@ -97,7 +106,7 @@ export async function drive(fixture,settings,adapter,replay){
           await worker.end();
           return {policy:request.policy,pids,records,segments,refusals};
         }
-        pause(row,fixture,index,calls);
+        pause(row,fixture,index,calls,refusals.length);
         assert.ok(privateSave,'missing save');
         save=privateSave;
         previous=row;

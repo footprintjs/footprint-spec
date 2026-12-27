@@ -109,7 +109,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let wait = executor.snapshot().ok_or("missing prior wait")?;
                 println!("{}", json!({
                     "terminal":"refused", "save":executor.checkpoint(), "calls":calls(),
-                    "state":wait.state, "record":wait.record, "coverage":"full"
+                    "state":wait.state, "record":wait.record, "children":wait.children, "coverage":"full"
                 }));
                 return Ok(());
             }
@@ -122,6 +122,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         row["coverage"]=json!("full");
         if chain {
             row["held"]=json!(SIBLING.load(SeqCst)==1);
+        }
+        if chain || input["kind"] == "questions" {
             row["children"]=json!(run.children);
         }
         if late || stopping {

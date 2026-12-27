@@ -66,6 +66,7 @@ const snapshot=()=>{
   const {sharedState:state,initialState,commitLog,resumePrefixGap,subflowResults}=executor.getSnapshot({resumePrefix:true});
   if(resumePrefixGap!==undefined) assert.equal(resumePrefixGap,'resume-prefix-unavailable');
   const children={};
+  if(kind==='questions')assert.deepEqual(Object.keys(subflowResults??{}),[],'unexpected child in question flow');
   if(chain)for(const [key,result] of Object.entries(subflowResults??{})){
     if(key.includes('#'))continue;
     const child=result.treeContext;

@@ -45,7 +45,7 @@ test('late test requires a real attempt and a stable record',()=>{
 });
 test('the earlier sibling must actually have finished before answering',()=>{
   const row={terminal:'paused',prompt:'review',state:{n:1,runs:{b:{ok:true}}},
-    record:{initialState:{},commitLog:[seed]}};
+    record:{initialState:{},commitLog:[seed,{runtimeStageId:'b#2',trace:[{path:'runs\u001fb\u001fok'}]}]}};
   const before={...calls,failed:0,sibling:1};
   pause(row,{kind:'resumed'},0,before);
   assert.throws(()=>pause(row,{kind:'resumed'},0,{...before,sibling:0}));

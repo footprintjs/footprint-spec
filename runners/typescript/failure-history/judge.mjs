@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {chainHistory,siblingAtPause} from './branches.mjs';
 import {scopes} from '../scopes.mjs';
 
 export function policy(request, settings) {
@@ -45,6 +46,7 @@ export function outcome(row, fixture, calls) {
   const visits=Object.values(scopes(row)).flatMap(scope=>scope.record.commitLog)
     .filter(c=>c.runtimeStageId.split('#')[0].split('/').at(-1)==='followup');
   assert.equal(visits.length,expectedFollowup,'follow-up record');
+  if(kind==='chain')chainHistory(row,expectedFollowup===1);
   if(kind==='questions') {
     assert.equal(calls.answered,2,'answers');
     assert.equal(calls.refused,fixture.steps.filter(s=>s.refused).length,'refusals');
@@ -79,7 +81,7 @@ export function history(row, boundary, planned) {
   }
 }
 
-export function pause(row,fixture,index,calls) {
+export function pause(row,fixture,index,calls,refused=0) {
   assert.equal(row.terminal,'paused');
   assert.equal(row.prompt,'review');
   assert.equal(calls.seed,1);
@@ -87,10 +89,14 @@ export function pause(row,fixture,index,calls) {
   assert.equal(calls.answered,index);
   assert.equal(calls.failed,0);
   assert.ok(!stages(row,'join').length);
+  assert.equal(calls.refused,refused,'pause refusals');
+  assert.equal(calls.followup??0,0,'pause follow-up');
   if(fixture.kind==='resumed') {
+    siblingAtPause(row);
     assert.equal(calls.sibling,1);
     assert.deepEqual(row.state,{n:1,runs:{b:{ok:true}}});
   } else {
+    assert.equal(calls.sibling,0,'unexpected sibling');
     assert.deepEqual(row.state,index===0?{n:1}:{n:1,first:false});
   }
 }
@@ -100,8 +106,9 @@ export function pause(row,fixture,index,calls) {
 export function validateChain(chain) {
   assert.ok(chain.length);
   const seen = new Set();
+  const identity=value=>(typeof value==='string' && value.length>0) || (Number.isSafeInteger(value) && value>0);
   for(const [i,s] of chain.entries()){
-    assert.ok(s.run && s.id && !seen.has(s.id),'duplicate or missing identity');
+    assert.ok(identity(s.run) && identity(s.id) && !seen.has(s.id),'duplicate or missing identity');
     seen.add(s.id);
     assert.equal(s.run,chain[0].run,'different run');
     assert.equal(s.previous,i===0?null:chain[i-1].id,'predecessor');

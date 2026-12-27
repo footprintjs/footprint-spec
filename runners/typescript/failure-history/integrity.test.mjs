@@ -108,7 +108,7 @@ test('the best-effort control needs both a call and a recorded visit',()=>{
   const count={...calls,sibling:1,failed:1,followup:1,join:1};
   const row={state:{n:1,runs:{a:{partial:1}},joined:true},terminal:'complete',held:true,
     record:{commitLog:[seed,{runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]},empty('join#1')]},
-    children:{b:{record:{commitLog:[empty('followup#1')]}}}};
+    children:{b:{state:{},record:{initialState:{},commitLog:[empty('hold#0'),empty('followup#1')]}}}};
   outcome(row,fixture,count);
   assert.throws(()=>outcome(row,fixture,{...count,followup:0}),/follow-up calls/);
   assert.throws(()=>outcome({...row,children:{}},fixture,count),/follow-up record/);
@@ -121,4 +121,99 @@ test('a refusal must preserve the wait but does not consume an accepted visit ID
   track.inspect(attempt);
   track.inspect(again);
   assert.throws(()=>track.inspect({...end,record:{commitLog:[...end.record.commitLog,empty('first#2')]}}),/duplicate/);
+});
+
+test('the successful sibling must hold then follow up in one child without writing',()=>{
+  const fixture={kind:'chain',expect:{terminal:'complete',joins:1,followup:1}};
+  const count={...calls,sibling:1,failed:1,followup:1,join:1};
+  const row={state:{n:1,runs:{a:{partial:1}},joined:true},terminal:'complete',held:true,
+    record:{commitLog:[seed,{runtimeStageId:'a#1',trace:[{path:'runs\u001fa\u001fpartial'}]},empty('b#2'),empty('join#5')]},
+    children:{b:{state:{},record:{initialState:{},commitLog:[empty('b/hold#3'),empty('b/followup#4')]}}}};
+  outcome(row,fixture,count);
+  for(const change of [
+    log=>log.shift(), log=>log.reverse(), log=>log.push(empty('hold#8')),
+    log=>log[0].phase='repeat', log=>log[0].trace.push({path:'hidden'}),
+    log=>log[1].updates={hidden:1},log=>log[0].overwrite={hidden:1},
+    (log,bad)=>bad.children.b.state={hidden:1},
+    (log,bad)=>bad.record.commitLog.push(log.shift()),
+    (log,bad)=>bad.children.other={state:{},record:{initialState:{},commitLog:[log.pop()]}}
+  ]){
+    const bad=structuredClone(row);
+    change(bad.children.b.record.commitLog,bad);
+    assert.throws(()=>outcome(bad,fixture,count));
+  }
+});
+
+test('a completed sibling stays finished after live, full and partial restores',async()=>{
+  const b={...empty('b#2'),trace:[{path:'runs\u001fb\u001fok'}],overwrite:{runs:{b:{ok:true}}}};
+  const a={...empty('a#3'),trace:[{path:'runs\u001fa\u001fpartial'}]};
+  const atPause={...wait({n:1,runs:{b:{ok:true}}},[seed,b,{...empty('b#2'),phase:'repeat'}],0),
+    calls:{...calls,sibling:1},children:{b:{state:{ok:true},record:{initialState:{},commitLog:[empty('b#0')]}}}};
+  for(const [mode,restored] of [['live','full'],['restart','full'],['restart','since-restore']]){
+    const suffix=restored==='since-restore';
+    const step={mode,answer:'yes'};
+    const run=(first,last)=>drive({kind:'resumed',steps:[step],expect:{terminal:'failed',joins:0}},
+      {forkFailure:'fail-fast'},{command:[process.execPath,'-e',emit,JSON.stringify([first,last])],restored},()=>({}));
+    const last={terminal:'failed',state:{n:1,runs:{a:{partial:1,answer:'yes'},b:{ok:true}}},
+      calls:{...(mode==='live'?atPause.calls:{...calls,seed:0}),answered:1,failed:1},coverage:restored,
+      record:{initialState:suffix?atPause.state:{},commitLog:[...(suffix?[]:atPause.record.commitLog),a]}};
+    // Native full-history workers keep the root. Only the segmented worker exposes branch scopes.
+    const first=structuredClone(atPause);
+    if(mode==='restart'&&!suffix) delete first.children;
+    else last.children=suffix?{b:{state:{ok:true},record:{initialState:{ok:true},commitLog:[]}}}:atPause.children;
+    await run(first,last);
+    for(const entry of [{...b,runtimeStageId:'b#80'},empty('b#80'),{...empty('b#80'),phase:'repeat'},
+      {...b,runtimeStageId:'other#80'}]){
+      const wrong=structuredClone(last);
+      wrong.record.commitLog.push(entry);
+      await assert.rejects(run(first,wrong));
+    }
+    if(last.children){
+      const wrong=structuredClone(last);
+      wrong.children.b.record.commitLog.push(empty('b#80'));
+      await assert.rejects(run(first,wrong));
+    }
+  }
+});
+
+test('a segment declaration cannot disappear at the second pause',async()=>{
+  const first={...paused,segment:true,runID:'run',waitID:'one'};
+  const second={...again,segment:true,runID:'run',waitID:'two',previous:'one',
+    calls:{...again.calls,seed:0},coverage:'since-restore',
+    record:{initialState:first.state,commitLog:again.record.commitLog.slice(2)}};
+  const last={...end,calls:{...end.calls,seed:0},coverage:'since-restore',
+    record:{initialState:first.state,commitLog:end.record.commitLog.slice(2)}};
+  const run=row=>inspect([first,row,last],['restart','live'],{segments:true,restored:'since-restore'});
+  await run(second);
+  const {segment,runID,waitID,previous,...stripped}=second;
+  await assert.rejects(run(stripped));
+  for(const patch of [{waitID:[]},{segment:1},{waitID:1.5},{waitID:{}},{previous:'wrong'}])
+    await assert.rejects(run({...second,...patch}));
+});
+
+test('a child cannot reveal a refused draft, even if no snapshot is promised',async()=>{
+  const refusal={terminal:'refused',save:{index:1},calls:{...calls,refused:1},
+    children:{leak:{state:{discard:true},record:{initialState:{},commitLog:[]}}}};
+  const first={...paused,segment:true,runID:'r',waitID:'one'};
+  const second={...again,segment:true,runID:'r',waitID:'two',previous:'one',calls:{...again.calls,refused:1},
+    record:{initialState:first.state,commitLog:again.record.commitLog.slice(2)}};
+  const last={...end,calls:{...end.calls,refused:1}};
+  for(const segments of [true,false]){
+    const rows=segments?[first,refusal,second,last]:[paused,{...paused,...refusal},
+      {...again,calls:second.calls},last];
+    const run=input=>drive({kind:'questions',steps:[{mode:'live',answer:'invalid',refused:true},
+      {mode:'live',answer:false},{mode:'live',answer:null}],expect:{terminal:'complete',joins:1}},
+      {forkFailure:'fail-fast'},{command:[process.execPath,'-e',emit,JSON.stringify(input)],restored:'full',segments},()=>({}));
+    const valid=structuredClone(rows);
+    delete valid[1].children;
+    await run(valid);
+    await assert.rejects(run(rows),/child/);
+  }
+});
+
+test('pause counters cannot claim side effects that disappear on completion',async()=>{
+  for(const field of ['sibling','refused','followup']){
+    const bad={...again,calls:{...again.calls,[field]:1}};
+    await assert.rejects(inspect([paused,bad,end]));
+  }
 });
