@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { questions } from './inputs.mjs';
 import { modes } from './resume-data.mjs';
 
 const jsWorker = fileURLToPath(new URL('./resume-worker.mjs',import.meta.url));
@@ -46,8 +47,15 @@ function addCounts(previous,counts) {
 // A restarted leg begins with zero local counters. A live leg keeps its own.
 // Close the old process before creating its replacement, even between two items.
 export async function resumeCase(item,mode,bridge) {
+  // Used by the standalone Swift harness and the worker tests.
+  const {reply,finish} = questions(item);
+  const output = await runQuestions(structuredClone({request:item.request}),mode,reply,bridge);
+  finish();
+  return output;
+}
+
+export async function runQuestions(item,mode,respond,bridge) {
   assert.ok(modes.includes(mode));
-  const pending = new Map(item.answers.map(({prompt,answer}) => [prompt,answer]));
   const prompts = [];
   let completed = {};
   let current = worker(bridge);
@@ -58,10 +66,8 @@ export async function resumeCase(item,mode,bridge) {
       const counts = addCounts(completed,reply.calls);
       assert.equal(counts.join,0,'joined while waiting');
       assert.equal(counts.seed,1,'seed calls at pause');
-      assert.ok(pending.has(prompt),'unexpected or repeated question '+JSON.stringify(prompt));
       assert.ok(save,'missing continuation');
-      const answer = pending.get(prompt);
-      pending.delete(prompt);
+      const answer = respond(prompt);
       prompts.push(prompt);
       if (mode === 'restart') {
         await current.finish();
@@ -71,7 +77,6 @@ export async function resumeCase(item,mode,bridge) {
       } else reply = await current.step({answer});
     }
     await current.finish();
-    assert.equal(pending.size,0,'a required question was skipped');
     return {...reply,prompts,calls:addCounts(completed,reply.calls)};
   } finally {
     await current.close();

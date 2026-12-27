@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { scopes } from './scopes.mjs';
-import { resumeCase } from './resume.mjs';
+import { runQuestions } from './resume.mjs';
 import { parse } from './bundle.mjs';
 
 const js = [process.execPath,fileURLToPath(new URL('./js-worker.mjs',import.meta.url))];
@@ -16,7 +16,7 @@ function invoke([command,...args], input) {
 
 // Restart closes the first process before the same engine reads its own save.
 // Live resume sends the reply to that very process, after checking the prompt.
-async function approval(command, item) {
+async function approval(command, item, respond) {
   const [exe,...args] = command;
   const child = spawn(exe,args,{timeout:10000});
   const closed = once(child,'close');
@@ -28,10 +28,9 @@ async function approval(command, item) {
     const {value} = await lines.next();
     assert.ok(value,errors || 'missing pause');
     const {prompt,save,calls} = JSON.parse(value);
-    assert.deepEqual(prompt,item.expect.prompt,'prompt');
     assert.deepEqual(calls,[1,1,0],'calls at pause');
     assert.ok(save,'missing continuation');
-    const reply = {answer:item.resume.answer};
+    const reply = {answer:respond(prompt)};
     const restart = item.resume.mode === 'restart';
     child.stdin.end(restart ? '' : JSON.stringify(reply)+'\n');
     const next = await lines.next();
@@ -50,15 +49,15 @@ async function approval(command, item) {
 export function adapters(native) {
   return {
     javascript:{
-      resume:(item,mode) => resumeCase(item,mode),
+      resume:(item,mode,reply) => runQuestions(item,mode,reply),
       core:chart => invoke(js,{chart}),
-      behavior:item => item.resume ? approval(js,item) : invoke(js,item.request)
+      behavior:(item,reply) => item.resume ? approval(js,item,reply) : invoke(js,item.request)
     },
     rust:{
-      resume:(item,mode) => resumeCase(item,mode,native.bridge),
+      resume:(item,mode,reply) => runQuestions(item,mode,reply,native.bridge),
       core:chart => invoke([native.chart],chart),
-      behavior:item => {
-        if (item.resume) return approval([native.bridge],item);
+      behavior:(item,reply) => {
+        if (item.resume) return approval([native.bridge],item,reply);
         const raw = invoke([native.scenario],item.request);
         if (raw.terminal === 'failed') assert.equal(raw.message,'intentional','branch failure');
         return {terminal:raw.terminal,state:raw.run.state,record:raw.run.record};

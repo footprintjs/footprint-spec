@@ -10,8 +10,8 @@ const header = {
   readers:{example:'test'},claims:{test:[]}
 };
 // A checker control only. The adapter in a live run never has fixture answers.
-const outputs = new Map(Object.values(data.core).map(c => [c.chart,c.expect]));
-const fake = {core:chart => structuredClone(outputs.get(chart)),
+const outputs = new Map(Object.values(data.core).map(c => [JSON.stringify(c.chart),c.expect]));
+const fake = {core:chart => structuredClone(outputs.get(JSON.stringify(chart))),
   behavior:() => ({terminal:'complete',state:{}})};
 const inspect = adapter => compare(data,header,{test:adapter},{example:readWithFoottrace});
 
@@ -40,7 +40,7 @@ test('a correct control passes and every absent, double or misclassified claim b
 test('same final answer, damaged read evidence fails only the affected record', async () => {
   const {report,ok} = await inspect({...fake,core:chart => {
     const output = fake.core(chart);
-    if (chart === data.core.sequence.chart) output.record.commitLog[1].trace[0].readKeys = [];
+    if (JSON.stringify(chart) === JSON.stringify(data.core.sequence.chart)) output.record.commitLog[1].trace[0].readKeys = [];
     return output;
   }});
   assert.equal(ok,false);
@@ -53,7 +53,7 @@ test('same final answer, damaged read evidence fails only the affected record', 
 
 test('an adapter crash invalidates only its dependent checks',async () => {
   const {ok,report} = await inspect({...fake,core:chart => {
-    if (chart === data.core.loop.chart) throw Error('controlled adapter crash');
+    if (JSON.stringify(chart) === JSON.stringify(data.core.loop.chart)) throw Error('controlled adapter crash');
     return fake.core(chart);
   }});
   assert.equal(ok,false);

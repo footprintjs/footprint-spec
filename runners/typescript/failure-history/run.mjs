@@ -84,11 +84,21 @@ const save=(file,value)=>writeFileSync(join(out,file+'.json'),JSON.stringify(val
   assert.deepEqual(observed.unsupported,[]);
   const writers={...adapters(native),swift:{
     core:chart=>{
-      const entry=Object.entries(data.core).find(([,item])=>item.chart===chart);
+      const entry=Object.entries(data.core).find(([,item])=>JSON.stringify(item.chart)===JSON.stringify(chart));
       return observed.core[entry[0]].run;
     },
-    behavior:item=>observed.scenarios[item.id],
-    resume:(item,mode)=>observed.resumes[item.id+'/'+mode]
+    // The Swift harness drove its native worker one prompt at a time.
+    // Verify the recorded questions again against the private answer key.
+    behavior:(item,reply)=>{
+      const run=observed.scenarios[item.id];
+      if(item.resume) reply(run.prompt);
+      return run;
+    },
+    resume:(item,mode,reply)=>{
+      const run=observed.resumes[item.id+'/'+mode];
+      run.prompts.forEach(reply);
+      return run;
+    }
   }};
   const base=await compare(data,header,writers,readers);
   save('original-report',base.report);

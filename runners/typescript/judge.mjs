@@ -87,6 +87,7 @@ export function replay(observed,actual,fixture,steps) {
   for (const [name,scope] of Object.entries(scopes(fixture.expect))) {
     const log = scopes(actual)[name].record.commitLog;
     const wanted = expectedStates(log,scope.record,steps,name);
+    assert.ok(Array.isArray(observed[name]),name+'.positions must be an array');
     equal(observed[name].length,wanted.length,name+'.length');
     wanted.forEach((state,i) => equal(observed[name][i],state,name+'.after('+i+')'));
   }
@@ -94,11 +95,21 @@ export function replay(observed,actual,fixture,steps) {
 
 export function scenario(actual,{expect,answers}) {
   if (answers) {
+    assert.ok(Array.isArray(actual.prompts),'prompts must be an array');
     equal([...actual.prompts].sort(),answers.map(a => a.prompt).sort(),'prompts');
   }
   for (const [key,value] of Object.entries(expect)) {
     if (key === 'joined') {
-      const visits = actual.record.commitLog.filter(b => b.runtimeStageId.split('#')[0] === 'join');
+      const log = actual.record.commitLog;
+      assert.ok(Array.isArray(log),'commitLog must be an array');
+      // No join alone cannot distinguish this deliberate error from an
+      // unrelated failure before either branch even started.
+      const b = actual.state.runs?.b;
+      if (!value) equal(actual.state,{n:1,runs:{a:{partial:1},...(b===undefined?{}:{b:{ok:true}})}},'failed state');
+      const partial = log.flatMap(entry => (entry.trace ?? [])
+        .filter(t => t.path==='runs\u001fa\u001fpartial').map(() => entry.runtimeStageId.split('#')[0]));
+      equal(partial,['a'],'pre-error write');
+      const visits = log.filter(b => b.runtimeStageId.split('#')[0] === 'join');
       equal(visits.length,value ? 1 : 0,'join visits');
       if (value) equal(actual.state.joined,true,'joined');
       else equal(Object.hasOwn(actual.state,'joined'),false,'join must not run');
