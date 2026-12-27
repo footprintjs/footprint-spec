@@ -89,3 +89,38 @@ test('a corrected answer cannot hide a discarded edit exposed earlier',()=>{
   assert.throws(inspect);
   assert.throws(()=>checkRefusals({refusals:[]},fixture));
 });
+test('the cancelled child never publishes a late edit, even one it then removes',()=>{
+  const late={...strict,kind:'late'};
+  const row={...failed(),closed:true,attempted:true};
+  const check=()=>outcome(row,late,{...calls,sibling:1});
+  check();
+  const b={state:{},record:{initialState:{},commitLog:[]}};
+  row.children={b};
+  check();
+  b.state.late=true;
+  b.record.commitLog.push({runtimeStageId:'b#0',trace:[{path:'late'}],overwrite:{late:true}});
+  assert.throws(check);
+  delete b.state.late;
+  b.record.commitLog.push({runtimeStageId:'b#1',trace:[{path:'late',verb:'delete'}]});
+  assert.throws(check);
+});
+
+test('the branch that failed must own the recorded pre-error write',()=>{
+  const row=failed();
+  outcome(row,strict,calls);
+  row.record.commitLog[1].runtimeStageId='b#1';
+  assert.throws(()=>outcome(row,strict,calls));
+});
+
+test('both sibling names describe a single completed visit',()=>{
+  const b={runtimeStageId:'b#2',trace:[{path:'runs\u001fb\u001fok'}]};
+  const child={state:{ok:true},record:{initialState:{},commitLog:[{runtimeStageId:'b#0',trace:[{path:'ok'}]}]}};
+  const check=children=>pause({terminal:'paused',prompt:'review',state:{n:1,runs:{b:{ok:true}}},
+    record:{initialState:{},commitLog:[seed,b]},children},{kind:'resumed'},0,{...calls,failed:0,sibling:1});
+  check({b:child});
+  check({'b#2:child':child});
+  child.record.commitLog.push({runtimeStageId:'b#1',trace:[{path:'ok'}]});
+  assert.throws(()=>check({'b#2:child':child}));
+  child.record.commitLog.pop();
+  assert.throws(()=>check({b:child,'b#2:child':child}));
+});

@@ -148,7 +148,7 @@ test('a completed sibling stays finished after live, full and partial restores',
   const b={...empty('b#2'),trace:[{path:'runs\u001fb\u001fok'}],overwrite:{runs:{b:{ok:true}}}};
   const a={...empty('a#3'),trace:[{path:'runs\u001fa\u001fpartial'}]};
   const atPause={...wait({n:1,runs:{b:{ok:true}}},[seed,b,{...empty('b#2'),phase:'repeat'}],0),
-    calls:{...calls,sibling:1},children:{b:{state:{ok:true},record:{initialState:{},commitLog:[empty('b#0')]}}}};
+    calls:{...calls,sibling:1},children:{b:{state:{ok:true},record:{initialState:{},commitLog:[{runtimeStageId:'b#0',trace:[{path:'ok'}],overwrite:{ok:true}}]}}}};
   for(const [mode,restored] of [['live','full'],['restart','full'],['restart','since-restore']]){
     const suffix=restored==='since-restore';
     const step={mode,answer:'yes'};

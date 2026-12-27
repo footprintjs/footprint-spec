@@ -51,10 +51,16 @@ export function siblingAtPause(row) {
     e.runtimeStageId===visit.runtimeStageId && e.phase==='repeat'),'extra sibling phase');
   assert.deepEqual(log.filter(siblingWrite),[visit],'sibling write');
   assert.deepEqual(visit.trace.map(t=>t.path),['runs\u001fb\u001fok'],'sibling trace');
-  if(row.children?.b) {
-    const child=row.children.b;
+  const children=Object.entries(row.children??{}).filter(([name])=>isSibling(name));
+  assert.ok(children.length<=1,'duplicate sibling scopes');
+  for(const [,child] of children){
     assert.deepEqual(child.state,{ok:true},'sibling state');
-    assert.equal(child.record.commitLog.filter(e=>stage(e)==='b' && !e.phase).length,1,'child visit');
+    const entries=child.record.commitLog;
+    const [first,...rest]=entries;
+    assert.ok(first && stage(first)==='b' && first.phase===undefined,'child visit');
+    assert.ok(rest.length<=1 && rest.every(e=>e.phase==='repeat' &&
+      e.runtimeStageId===first.runtimeStageId),'repeated child visit');
+    assert.deepEqual(entries.flatMap(e=>e.trace).map(t=>t.path),['ok'],'child edits');
   }
 }
 

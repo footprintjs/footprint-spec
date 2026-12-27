@@ -14,13 +14,24 @@ export function failure(run, {kind,expect}) {
   assert.equal(run.terminal,expect.terminal,'outcome');
   assert.equal(run.state.n,1,'seed state');
   assert.equal(run.state.runs?.a?.partial,1,'missing pre-error write');
-  assert.equal(writes(run,'runs\u001fa\u001fpartial').length,1,'pre-error trace');
+  const partial=run.record.commitLog.flatMap(e=>(e.trace??[])
+    .filter(t=>t.path==='runs\u001fa\u001fpartial').map(()=>e.runtimeStageId.split('#')[0]));
+  assert.deepEqual(partial,['a'],'pre-error write must belong to branch a');
   const sibling = run.state.runs.b;
   if (kind==='late') {
     assert.equal(run.attempted,true,'late writer actually ran');
     assert.equal(run.closed,true,'closed snapshot changed');
     assert.equal(sibling,undefined,'late write published');
-    assert.equal(writes(run,'runs\u001fb\u001flate').length,0,'late trace');
+    // A child can expose the cancelled edit even when its parent is clean.
+    // Inspect edits as well as final state so deleting it later cannot hide it.
+    for(const scope of Object.values(scopes(run))){
+      const hasLate=state=>state && (Object.hasOwn(state,'late') || Object.hasOwn(state.runs?.b??{},'late'));
+      assert.ok(!hasLate(scope.state) && !hasLate(scope.record.initialState),'late state');
+      for(const entry of scope.record.commitLog){
+        assert.ok(!hasLate(entry.overwrite) && !hasLate(entry.updates),'late payload');
+        assert.ok(!(entry.trace??[]).some(t=>t.path.split('\u001f').at(-1)==='late'),'late trace');
+      }
+    }
   }
   if (kind==='chain'){
     assert.equal(run.held,true,'branch did not reach the hold stage');

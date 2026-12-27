@@ -123,14 +123,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if chain {
             row["held"]=json!(SIBLING.load(SeqCst)==1);
         }
-        if chain || input["kind"] == "questions" {
-            row["children"]=json!(run.children);
-        }
+        row["children"]=json!(run.children);
         if late || stopping {
             release.send(())?;
             let rejected=done.recv_timeout(watchdog)?;
             if late { row["attempted"]=json!(true); }
-            row["closed"]=json!(rejected && row["record"]==json!(executor.snapshot().unwrap().record));
+            let after = executor.snapshot().ok_or("missing closed snapshot")?;
+            row["closed"]=json!(rejected && row["record"]==json!(after.record)
+                && row["state"]==json!(after.state) && row["children"]==json!(after.children));
         }
         row["calls"]=calls();
         println!("{row}");
