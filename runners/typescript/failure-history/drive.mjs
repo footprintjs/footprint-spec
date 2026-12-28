@@ -66,13 +66,13 @@ export async function drive(fixture,settings,adapter,replay){
         assert.equal(steps[action-1]?.refused,true,'unexpected refusal');
         assert.deepEqual(privateSave,save,'refusal changed checkpoint');
         assert.deepEqual(calls,{...records.at(-1).totals,refused:1});
-        // Inspect a refused attempt before retrying. It can disappear on the
-        // next resume. Swift returns only the unchanged private wait here.
-        if(adapter.segments) {
-          assert.equal(row.state,undefined);
-          assert.equal(row.record,undefined);
+        // A restored wait can have no history. Inspect any snapshot before
+        // retrying, without counting it as a newly issued wait segment.
+        const hasHistory=['state','record','children','coverage'].some(key=>Object.hasOwn(row,key));
+        if(adapter.segments===true && !hasHistory) {
           refusals.push({visible,unchangedWait:true});
         } else {
+          assert.ok(row.state && row.record,'incomplete refusal history');
           history(row,boundary,adapter.restored);
           seen.inspect(row);
           refusals.push({visible,points:replay(row),before:previous.state,unchangedWait:true});

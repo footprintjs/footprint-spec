@@ -91,6 +91,13 @@ test('a corrected answer cannot hide a discarded edit exposed earlier',()=>{
   assert.throws(inspect);
   assert.throws(()=>checkRefusals({refusals:[]},fixture));
 });
+test('a refused edit cannot hide in an untraced payload',()=>{
+  for(const key of ['overwrite','updates']){
+    const entry={runtimeStageId:'first#2',trace:[],[key]:{discard:true}};
+    const attempt={unchangedWait:true,before:{n:1},visible:{state:{n:1},record:{commitLog:[entry]}}};
+    assert.throws(()=>checkRefusals({refusals:[attempt]},{steps:[{refused:true}]}),/discard/);
+  }
+});
 test('the cancelled child never publishes a late edit, even one it then removes',()=>{
   const late={...strict,kind:'late'};
   const row={...failed(),closed:true,attempted:true};

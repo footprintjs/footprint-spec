@@ -1,9 +1,10 @@
 import {write} from '../test-records.mjs';
+import {readWithFoottrace} from '../judge.mjs';
 import {timeline} from './timeline.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {drive} from './drive.mjs';
-import {outcome} from './judge.mjs';
+import {checkRefusals,outcome} from './judge.mjs';
 
 const empty = runtimeStageId => ({runtimeStageId,trace:[]});
 const seed=write('seed#0','n',1);
@@ -22,8 +23,10 @@ const emit=`
   const lines=require('node:readline').createInterface({input:process.stdin});
   let i;
   lines.on('line',line=>{
-    i??=JSON.parse(line).save?.index??0;
-    const row=rows[i++];
+    const {save,answer}=JSON.parse(line);
+    i??=save?.index??0;
+    const step=rows[i++];
+    const row=step.replies ? step.replies[answer] : step;
     if(row.terminal==='paused')row.save={index:i};
     console.log(JSON.stringify(row));
   });
@@ -211,6 +214,40 @@ test('a child cannot reveal a refused draft, even if no snapshot is promised',as
     await run(valid);
     await assert.rejects(run(rows),/child/);
   }
+});
+
+test('the same restored wait may have no history or expose a refusal before retry',async()=>{
+  const fixture={kind:'questions',steps:[{mode:'restart',answer:'invalid',refused:true},
+    {mode:'restart',answer:false},{mode:'live',answer:null}],expect:{terminal:'complete',joins:1}};
+  const first={...paused,segment:true,runID:'run',waitID:'one'};
+  const suffix=row=>({...row,calls:{...row.calls,seed:0},coverage:'since-restore',
+    record:{initialState:first.state,commitLog:row.record.commitLog.slice(2)}});
+  const second={...suffix(again),segment:true,runID:'run',waitID:'two',previous:'one'};
+  const run=async history=>{
+    const invalid={terminal:'refused',save:{index:1},calls:{...calls,seed:0,refused:1},...history};
+    const rows=[first,{replies:{invalid,false:second}},suffix(end)];
+    const seen=[];
+    const result=await drive(fixture,{forkFailure:'fail-fast'},{
+      command:[process.execPath,'-e',emit,JSON.stringify(rows)],restored:'since-restore',segments:true
+    },row=>{seen.push(row.terminal);return readWithFoottrace(row);});
+    assert.deepEqual(seen,history ? ['paused','refused','paused','complete'] : ['paused','paused','complete']);
+    assert.equal(result.segments.length,2);
+    assert.equal(result.refusals[0].unchangedWait,true);
+    checkRefusals(result,fixture);
+    return result.refusals[0];
+  };
+  assert.equal((await run()).points,undefined);
+  const snapshot=(state,commitLog)=>({state,coverage:'since-restore',children:{},
+    record:{initialState:first.state,commitLog}});
+  const clean=snapshot(first.state,[]);
+  assert.deepEqual((await run(clean)).points.root,[first.state]);
+  const draft=write('first#2','discard',true);
+  await assert.rejects(run(snapshot({n:1,discard:true},[draft])),/refused draft in immediate snapshot/);
+  const undo={runtimeStageId:'first#3',trace:[{path:'discard',verb:'delete'}]};
+  await assert.rejects(run(snapshot(first.state,[draft,undo])),/refused draft in replay/);
+  await assert.rejects(run({...clean,coverage:'full'}),/history declaration/);
+  await assert.rejects(run({state:first.state}));
+  await assert.rejects(run({record:clean.record,coverage:clean.coverage}));
 });
 
 test('pause counters cannot claim side effects that disappear on completion',async()=>{

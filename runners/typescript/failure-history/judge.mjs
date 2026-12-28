@@ -8,7 +8,6 @@ export function policy(request, settings) {
   assert.ok(['fail-fast','best-effort'].includes(value),'unknown failure policy');
   return value;
 }
-const writes = (run,path) => run.record.commitLog.flatMap(e=>e.trace??[]).filter(t=>t.path===path);
 
 export function failure(run, {kind,expect}) {
   assert.equal(run.terminal,expect.terminal,'outcome');
@@ -64,7 +63,7 @@ export function outcome(row, fixture, calls) {
     const first=checkSet(commitLog,'first','first',Object.hasOwn(initialState,'first') ? undefined : false);
     const second=checkSet(commitLog,'second','second',null);
     assert.ok(first<second,'second answer before first');
-    assert.equal(writes(row,'discard').length,0,'refused edit entered history');
+    checkSet(commitLog,'first','discard',undefined);
     assert.equal(calls.failed,0);
     assert.equal(calls.sibling,0);
   } else {
@@ -133,12 +132,13 @@ export function validateChain(chain) {
 // observations. Do not manufacture a snapshot from a private wait.
 export function checkRefusals(result,fixture) {
   assert.equal(result.refusals.length,(fixture.steps??[]).filter(s=>s.refused).length);
-  for (const {visible,unchangedWait,before} of result.refusals) {
+  for (const {visible,unchangedWait,before,points} of result.refusals) {
     assert.equal(unchangedWait,true);
     if(visible.record){
       assert.deepEqual(visible.state,before,'refused draft in immediate snapshot');
       checkJoin(visible,0);
-      assert.equal(writes(visible,'discard').length,0,'refused draft in history');
+      for(const state of points?.root??[])assert.ok(!Object.hasOwn(state,'discard'),'refused draft in replay');
+      checkSet(visible.record.commitLog,'first','discard',undefined);
     }
   }
 }

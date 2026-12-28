@@ -35,6 +35,7 @@ async function approval(command, item, respond) {
     const restart = item.resume.mode === 'restart';
     child.stdin.end(restart ? '' : JSON.stringify(reply)+'\n');
     const next = await lines.next();
+    if (!restart && !next.done) assert.ok((await lines.next()).done,'unexpected extra worker output');
     const [code] = await closed;
     assert.equal(code,0,errors || 'approval worker failed');
     assert.equal(next.done,restart,'unexpected resume count');

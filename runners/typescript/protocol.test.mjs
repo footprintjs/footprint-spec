@@ -60,6 +60,15 @@ test('an approval restart checks its own counters before adding them',async()=>{
   await run([0,0,1]);
   await assert.rejects(run([null,false,true]));
 });
+test('a live approval produces exactly one result after the prompt',async()=>{
+  const item=data.scenarios.find(c=>c.id==='approval-live');
+  const begin={prompt:item.expect.prompt,calls:[1,1,0],save:{index:1}};
+  const run=(...rows)=>check(item,'live',[begin,rows.map(row=>JSON.stringify(row)).join('\n')]);
+  await run(item.expect);
+  for(const extra of [begin,{...item.expect,terminal:'failed'}]){
+    await assert.rejects(run(item.expect,extra),/unexpected extra worker output/);
+  }
+});
 test('verify the approval prompt before a duplicate can be collapsed',async()=>{
   const item=data.scenarios.find(c=>c.id==='approval-null');
   const initial='{"prompt":{"n":42,"n":0},"calls":[1,1,0],"save":{"index":1}}';

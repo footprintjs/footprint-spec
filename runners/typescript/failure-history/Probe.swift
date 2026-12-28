@@ -125,7 +125,12 @@ private func chart(_ kind: String, _ policy: ForkPolicy, _ calls: Counter) -> Fl
     var outcome = try await session.start()
     while case .waiting(let wait) = outcome {
       if wait.refusal != nil {
-        try emit(Response(terminal: "refused", calls: calls.withLock { $0 }, save: wait.checkpoint))
+        let history = wait.history
+        try emit(
+          Response(
+            terminal: "refused", calls: calls.withLock { $0 }, state: history?.state,
+            record: history?.record, children: history?.children,
+            coverage: history == nil ? nil : coverage, save: wait.checkpoint))
         return
       }
       if answer == nil {
