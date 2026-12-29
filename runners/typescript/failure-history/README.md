@@ -1,6 +1,6 @@
-# Fork failures and history 0.2.0
+# Fork failures and history 0.2.1
 
-Opt-in companion to footprint-spec 1.0.0-rc.2. [Cases](cases.json) and the rules below define the observations. The three native probes and Node runner are examples. The base manifest stays unchanged. The case document pins it by digest. The runner also pins the case document and checks for repeated JSON keys.
+Opt-in companion to footprint-spec 1.0.0. [Cases](cases.json) and the rules below define the observations. The three native probes and Node runner are examples. This patch updates the reference to the stable contract and preserves all 13 examples and verdicts. The case document pins it by digest. The runner also pins the case document and checks for repeated JSON keys.
 
 ## Rules for an implementation
 

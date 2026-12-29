@@ -1,6 +1,6 @@
-# Flowchart conformance 1.0.0-rc.2
+# Flowchart conformance 1.0.0
 
-This candidate defines a finite set of observations. An implementation is free to use any data structures, scheduling model, syntax or runtime. The contract is the manifest and exactly the files it lists. Runners are examples. Applications need none of them.
+This version defines a finite set of observations. An implementation is free to use any data structures, scheduling model, syntax or runtime. The contract is the manifest and exactly the files it lists. Runners are examples. Applications need none of them.
 
 ## Reading a bundle
 

@@ -10,7 +10,7 @@ const scenarios = JSON.parse(read('checks/scenarios.json'));
 const resumes = JSON.parse(read('checks/resume.json'));
 const paths = [...required,...cases.map(entry => entry.file)].sort();
 const manifest = {
-  version:'1.0.0-rc.2',
+  version:'1.0.0',
   record:{
     revision:'0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4',
     document:'https://github.com/footprintjs/foottrace/blob/0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4/docs/guides/record-contract.md'

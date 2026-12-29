@@ -1,6 +1,8 @@
 # Footprint flowchart contract
 
-A shared set of flowcharts, expected outcomes and replay checks for native engines. The candidate is **1.0.0-rc.2**. Pin an exact revision and manifest digest for comparisons. This is a review candidate. There is no published package or stable compatibility claim.
+Version **1.0.0** defines what a flowchart run must show in its result, its saved record and each replay step. Use the [v1.0.0 tag](https://github.com/footprintjs/footprint-spec/tree/v1.0.0) and verify the manifest digest. Conformance covers the named checks. It does not imply that engines have identical APIs or support every optional feature.
+
+The SHA-256 of the 1.0.0 manifest is `be30853ed43ab35f5ad6a7874949c08ecfd2e5845110bbc455a8fb5e6f3e986b`.
 
 Read the [rules](rules/contract.md) and [manifest](manifest.json) first. The contract contains data, schemas and written rules. Engines and readers are free to use their own native APIs. This repository also contains optional development tools.
 
@@ -16,7 +18,7 @@ Read the [rules](rules/contract.md) and [manifest](manifest.json) first. The con
 | [Default observation](checks/scenarios.json) | Record what happens if the caller omits the failure policy. This has no pass credit. |
 | [Checker controls](controls/checker.json) | Reject faulty records even when final values match. Test all 120 orderings of the fork example. |
 
-The [case schema](schema.json) and original cases remain unchanged. [behavior.json](behavior.json) is retained for older comparison scripts. Its language-specific expectations have no authority in this candidate. Use checks/scenarios.json and checks/resume.json. The [original findings](FINDINGS.md) explain the recording settings.
+The [case schema](schema.json) and original cases remain unchanged. [behavior.json](behavior.json) is retained for older comparison scripts. Its language-specific expectations have no authority in this version. Use checks/scenarios.json and checks/resume.json. The [original findings](FINDINGS.md) explain the recording settings.
 
 ## Run the checks
 
@@ -28,7 +30,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-To compare both engines, use a clean [Rust checkout](https://github.com/footprintjs/footprint-rust) at revision `ec24770a02d12910696af8f3553ecdabb7da254c` with Rust 1.88.0. Use the actual paths to your checkout and a fresh output folder outside both repositories. From runners/typescript run
+To compare both engines, use a clean [Rust checkout](https://github.com/footprintjs/footprint-rust) at tag `v0.2.0` with Rust 1.88.0. Use the actual paths to your checkout and a fresh output folder outside both repositories. From runners/typescript run
 
 ```sh
 node run.mjs /path/to/footprint-rust /path/to/results
@@ -38,7 +40,7 @@ The lockfile pins FootPrintJS 17.0.1 and Foottrace 4.6.3. The runner compiles th
 
 ## Compare fork failures and restored history
 
-The optional [failure and history checks](runners/typescript/failure-history/README.md) add 13 cases per engine. They cover fork policy, cancellation before a second stage, late writes, refusing an answer and the history a reader can see after a restart. Each engine keeps its own checkpoint format. The original 1.0.0-rc.2 manifest and its scores stay unchanged.
+The optional [failure and history checks](runners/typescript/failure-history/README.md) add 13 cases per engine. They cover fork policy, cancellation before a second stage, late writes, refusing an answer and the history a reader can see after a restart. Each engine keeps its own checkpoint format. The companion has its own version and results. Run it separately from the core checks.
 
 ## Implement another language
 

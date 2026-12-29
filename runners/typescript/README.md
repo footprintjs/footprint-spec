@@ -1,6 +1,6 @@
-# Running the candidate
+# Running the conformance checks
 
-Run npm test here to check the original adapter, schemas, deliberate defects and checker. The original verify.mjs remains available for existing native adapters. The candidate checker adds intermediate replay and independent execution and record results.
+Run npm test here to check the original adapter, schemas, deliberate defects and checker. The original verify.mjs remains available for existing native adapters. The contract checker adds intermediate replay and independent execution and record results.
 
 To reproduce a pinned data-only run, start from the same clean spec commit, with Node 22 or newer, locked npm dependencies and the Rust and Cargo tools on PATH. Supply an unused folder for export. Use the printed digest from the reviewed version and keep the output outside the source tree.
 
