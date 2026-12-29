@@ -73,7 +73,7 @@ const header={
   engines,readers:{foottrace:version('foottrace'),rust:native.revision},
   claims:Object.fromEntries(Object.keys(engines).map(name=>[name,data.manifest.groups.extensions]))
 };
-assert.equal(version('footprintjs'),'17.0.0');
+assert.equal(version('footprintjs'),'17.0.1');
 assert.equal(header.readers.foottrace,'4.6.3');
 mkdirSync(out);
 const save=(file,value)=>writeFileSync(join(out,file+'.json'),JSON.stringify(value,null,2)+'\n');

@@ -34,7 +34,7 @@ To compare both engines, use a clean [Rust checkout](https://github.com/footprin
 node run.mjs /path/to/footprint-rust /path/to/results
 ```
 
-The lockfile pins FootPrintJS 17.0.0 and Foottrace 4.6.3. The runner compiles the native examples and a [small probe](runners/rust/) using the same locked Rust dependencies. It emits a verdict report, evidence by case and a separate approval history comparison. It exits unsuccessfully if a required or claimed check fails. Optional behavior tests and historical record differences have distinct scopes. Read the [runner guide](runners/typescript/README.md) for reproduction and interpretation.
+The lockfile pins FootPrintJS 17.0.1 and Foottrace 4.6.3. The runner compiles the native examples and a [small probe](runners/rust/) using the same locked Rust dependencies. It emits a verdict report, evidence by case and a separate approval history comparison. It exits unsuccessfully if a required or claimed check fails. Optional behavior tests and historical record differences have distinct scopes. Read the [runner guide](runners/typescript/README.md) for reproduction and interpretation.
 
 ## Compare fork failures and restored history
 
