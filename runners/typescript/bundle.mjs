@@ -1,9 +1,11 @@
+import {decode} from './json.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
+import { validateResumes, modes } from './resume-data.mjs';
 import { scopes as scopeTable } from './scopes.mjs';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -12,24 +14,7 @@ export const verifyDigest = (bytes, digest) => assert.equal(sha(bytes), digest, 
 const same = (a,b) => assert.deepEqual([...a].sort(), [...b].sort());
 const distinct = items => assert.equal(new Set(items).size, items.length, 'duplicate ID');
 
-// JSON.parse alone silently accepts a duplicate key. Check the original tokens,
-// including escaped spellings, before trusting any parsed document.
-export function parse(raw) {
-  const value = JSON.parse(raw, (_, item) => Object.is(item,-0) ? 0 : item);
-  const keys = [];
-  for (const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
-    if (token === '{') keys.push(new Set());
-    else if (token === '}') keys.pop();
-    else if (token.endsWith(':')) {
-      const key = JSON.parse(token.slice(0,-1));
-      assert.ok(!keys.at(-1).has(key), 'duplicate property '+key);
-      keys.at(-1).add(key);
-    } else if (!token.startsWith('"')) {
-      assert.ok(/^-?\d+$/.test(token) && Number.isSafeInteger(Number(token)), 'portable integer required');
-    }
-  }
-  return value;
-}
+export const parse = raw => decode(raw,{portable:true});
 
 const validators = new Map();
 function schema(def, value) {
@@ -62,11 +47,14 @@ export function validate(data) {
   schema(schemas.manifest, manifest);
   schema(schemas.prefixes, prefixes);
   schema(schemas.scenarios, scenarios);
+  schema(schemas.resume,data.resumes);
+  validateResumes(data.resumes);
+  const all = [...scenarios,...data.resumes];
   const ids = manifest.cases.map(c => c.id);
-  distinct([...ids,...scenarios.map(s => s.id)]);
+  distinct([...ids,...all.map(s => s.id)]);
   same(ids, Object.keys(core));
   same(ids, Object.keys(prefixes));
-  same(manifest.groups.extensions, scenarios.filter(s => s.expect).map(s => s.id));
+  same(manifest.groups.extensions, all.filter(s => s.expect).map(s => s.id));
   same(manifest.groups.diagnostics, scenarios.filter(s => !s.expect).map(s => s.id));
   for (const {id,file} of manifest.cases) {
     assert.equal(file,'cases/'+id+'.json');
@@ -97,7 +85,7 @@ export function validate(data) {
 export const required = [
   'schema.json','checks/prefixes.json','checks/scenarios.json','controls/checker.json',
   'schemas/manifest.json','schemas/scenarios.json','schemas/prefixes.json','schemas/report.json',
-  'rules/contract.md',
+  'rules/contract.md','checks/resume.json','schemas/resume.json',
 ];
 
 export function load(dir = root, pin) {
@@ -113,14 +101,14 @@ export function load(dir = root, pin) {
     verifyDigest(bytes, manifest.files[path]);
     if (path.endsWith('.json')) files[path] = parse(bytes.toString());
   }
-  const schemas = Object.fromEntries(['manifest','scenarios','prefixes','report'].map(k => [k,files['schemas/'+k+'.json']]));
+  const schemas = Object.fromEntries(['manifest','scenarios','prefixes','report','resume'].map(k => [k,files['schemas/'+k+'.json']]));
   schemas.case = files['schema.json'];
   schema(schemas.manifest,manifest);
   return validate({
     digest:sha(raw), manifest, schemas,
     core:Object.fromEntries(manifest.cases.map(({id,file}) => [id,files[file]])),
     prefixes:files['checks/prefixes.json'], scenarios:files['checks/scenarios.json'],
-    controls:files['controls/checker.json'],
+    controls:files['controls/checker.json'],resumes:files['checks/resume.json'],
   });
 }
 
@@ -138,6 +126,10 @@ export function checkReport(report, data) {
     for (const name of report.claims[writer]) assert.ok(data.manifest.groups.extensions.includes(name));
     for (const id of Object.keys(data.core)) {
       for (const area of ['execution','record']) wanted.set(key(id,writer,area),'required');
+    }
+    for (const {id} of data.resumes) {
+      const kind = report.claims[writer].includes(id) ? 'required' : 'optional';
+      for (const mode of modes) wanted.set(key(id,writer,'resume-'+mode),kind);
     }
     for (const {id,expect} of data.scenarios) {
       const claimed = report.claims[writer].includes(id);

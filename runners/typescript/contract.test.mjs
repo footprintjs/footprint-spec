@@ -1,3 +1,4 @@
+import {write} from './test-records.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, validate, parse, checkReport, verifyDigest } from './bundle.mjs';
@@ -119,9 +120,11 @@ test('failure policies check join visits, even if the state marker is missing', 
   const strict = data.scenarios.find(s => s.id === 'fork-propagate');
   const best = data.scenarios.find(s => s.id === 'fork-best-effort');
   const event = {runtimeStageId:'join#3'};
-  const stopped = {state:{n:1},terminal:'failed',record:{commitLog:[{runtimeStageId:'a#1'}]}};
+  const stopped = {state:{n:1,runs:{a:{partial:1}}},terminal:'failed',
+    record:{commitLog:[write('seed#0','n',1),write('a#1','runs.a.partial',1)]}};
+  const log = stopped.record.commitLog;
   scenario(stopped,strict);
-  assert.throws(() => scenario({...stopped,record:{commitLog:[event]}},strict));
-  assert.throws(() => scenario({...best.expect,record:{commitLog:[]}},best));
-  assert.throws(() => scenario({...best.expect,record:{commitLog:[event,event]}},best));
+  assert.throws(() => scenario({...stopped,record:{commitLog:[...log,event]}},strict));
+  assert.throws(() => scenario({...best.expect,record:{commitLog:log}},best));
+  assert.throws(() => scenario({...best.expect,record:{commitLog:[...log,event,event]}},best));
 });

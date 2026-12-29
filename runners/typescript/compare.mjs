@@ -1,4 +1,6 @@
+import { observe } from './inputs.mjs';
 import { execution, record, replay, scenario } from './judge.mjs';
+import { modes } from './resume-data.mjs';
 import { checkReport } from './bundle.mjs';
 
 function difference(error) {
@@ -30,7 +32,7 @@ export async function compare(data, header, writers, readers) {
       let output;
       const source = {id,writer};
       try {
-        output = writer === 'fixture' ? fixture.expect : await writers[writer].core(fixture.chart);
+        output = structuredClone(writer === 'fixture' ? fixture.expect : await writers[writer].core(structuredClone(fixture.chart)));
       } catch (error) {
         for (const area of ['execution','record']) {
           results.push({...source,check:area,status:'error',difference:difference(error)});
@@ -48,9 +50,32 @@ export async function compare(data, header, writers, readers) {
       }
       for (const [reader,read] of Object.entries(readers)) {
         results.push(check({...source,check:'replay',reader},() => {
-          points[reader] = read(structuredClone(output));
+          points[reader] = structuredClone(read(structuredClone(output)));
           replay(points[reader],output,fixture,steps);
         }));
+      }
+    }
+  }
+  for (const item of data.resumes) {
+    const {id} = item;
+    evidence[id] = {};
+    for (const [writer,adapter] of Object.entries(writers)) {
+      evidence[id][writer] = {};
+      for (const mode of modes) {
+        const row = {id,writer,check:'resume-'+mode};
+        if (!header.claims[writer].includes(id)) {
+          results.push({...row,status:'untested'});
+          continue;
+        }
+        try {
+          const output = await observe(adapter,item,mode);
+          evidence[id][writer][mode] = output;
+          results.push(check(row,() => scenario(output,item)));
+        } catch (error) {
+          const problem = difference(error);
+          evidence[id][writer][mode] = {problem};
+          results.push({...row,status:error.name === 'AssertionError' ? 'fail' : 'error',difference:problem});
+        }
       }
     }
   }
@@ -64,7 +89,7 @@ export async function compare(data, header, writers, readers) {
         continue;
       }
       try {
-        const output = await adapter.behavior(item);
+        const output = await observe(adapter,item);
         evidence[id][writer] = output;
         if (expect) results.push(check(row,() => scenario(output,item)));
         else {

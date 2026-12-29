@@ -10,8 +10,8 @@ const header = {
   readers:{example:'test'},claims:{test:[]}
 };
 // A checker control only. The adapter in a live run never has fixture answers.
-const outputs = new Map(Object.values(data.core).map(c => [c.chart,c.expect]));
-const fake = {core:chart => structuredClone(outputs.get(chart)),
+const outputs = new Map(Object.values(data.core).map(c => [JSON.stringify(c.chart),c.expect]));
+const fake = {core:chart => structuredClone(outputs.get(JSON.stringify(chart))),
   behavior:() => ({terminal:'complete',state:{}})};
 const inspect = adapter => compare(data,header,{test:adapter},{example:readWithFoottrace});
 
@@ -40,7 +40,7 @@ test('a correct control passes and every absent, double or misclassified claim b
 test('same final answer, damaged read evidence fails only the affected record', async () => {
   const {report,ok} = await inspect({...fake,core:chart => {
     const output = fake.core(chart);
-    if (chart === data.core.sequence.chart) output.record.commitLog[1].trace[0].readKeys = [];
+    if (JSON.stringify(chart) === JSON.stringify(data.core.sequence.chart)) output.record.commitLog[1].trace[0].readKeys = [];
     return output;
   }});
   assert.equal(ok,false);
@@ -53,11 +53,30 @@ test('same final answer, damaged read evidence fails only the affected record', 
 
 test('an adapter crash invalidates only its dependent checks',async () => {
   const {ok,report} = await inspect({...fake,core:chart => {
-    if (chart === data.core.loop.chart) throw Error('controlled adapter crash');
+    if (JSON.stringify(chart) === JSON.stringify(data.core.loop.chart)) throw Error('controlled adapter crash');
     return fake.core(chart);
   }});
   assert.equal(ok,false);
   const errors = report.results.filter(r => r.status === 'error');
   assert.equal(errors.length,3);
   assert.ok(errors.every(r => r.id === 'loop' && r.writer === 'test'));
+});
+
+test('a claimed resume requires exactly one live and one fresh-process result',async () => {
+  const {report} = await inspect(fake);
+  const {id} = data.resumes[0];
+  report.claims.test.push(id);
+  const rows = report.results.filter(row => row.id === id);
+  assert.deepEqual(rows.map(r => r.check).sort(),['resume-live','resume-restart']);
+  for (const row of rows) row.status = 'pass';
+  assert.ok(checkReport(report,data));
+  for (const change of [
+    r => r.results = r.results.filter(row => row.id !== id || row.check !== 'resume-live'),
+    r => r.results.push(rows[1]),
+    r => r.results.find(row => row.id === id).status = 'unsupported',
+  ]) {
+    const copy = structuredClone(report);
+    change(copy);
+    assert.throws(() => checkReport(copy,data));
+  }
 });
