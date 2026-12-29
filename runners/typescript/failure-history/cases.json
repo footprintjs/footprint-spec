@@ -1,0 +1,19 @@
+{
+  "version": "0.2.1",
+  "base": "be30853ed43ab35f5ad6a7874949c08ecfd2e5845110bbc455a8fb5e6f3e986b",
+  "cases": [
+    {"id":"inherited","kind":"fork","expect":{"terminal":"failed","joins":0}},
+    {"id":"strict","kind":"fork","policy":"fail-fast","expect":{"terminal":"failed","joins":0}},
+    {"id":"continue","kind":"fork","policy":"best-effort","expect":{"terminal":"complete","joins":1}},
+    {"id":"cancel","kind":"late","expect":{"terminal":"failed","joins":0}},
+    {"id":"cancel-followup","kind":"chain","policy":"fail-fast","expect":{"terminal":"failed","joins":0,"followup":0}},
+    {"id":"allow-followup","kind":"chain","policy":"best-effort","expect":{"terminal":"complete","joins":1,"followup":1}},
+    {"id":"failure-live","kind":"resumed","steps":[{"mode":"live","answer":"yes"}],"expect":{"terminal":"failed","joins":0}},
+    {"id":"failure-restart","kind":"resumed","steps":[{"mode":"restart","answer":"yes"}],"expect":{"terminal":"failed","joins":0}},
+    {"id":"history-live","kind":"questions","steps":[{"mode":"live","answer":false},{"mode":"live","answer":null}],"expect":{"terminal":"complete","joins":1}},
+    {"id":"history-restart","kind":"questions","steps":[{"mode":"restart","answer":false},{"mode":"restart","answer":null}],"expect":{"terminal":"complete","joins":1}},
+    {"id":"history-mixed","kind":"questions","steps":[{"mode":"restart","answer":false},{"mode":"live","answer":null}],"expect":{"terminal":"complete","joins":1}},
+    {"id":"history-last","kind":"questions","steps":[{"mode":"live","answer":false},{"mode":"restart","answer":null}],"expect":{"terminal":"complete","joins":1}},
+    {"id":"refusal","kind":"questions","steps":[{"mode":"restart","answer":"invalid","refused":true},{"mode":"restart","answer":false},{"mode":"live","answer":null}],"expect":{"terminal":"complete","joins":1}}
+  ]
+}

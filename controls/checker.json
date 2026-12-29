@@ -1,0 +1,19 @@
+{
+  "orders": {
+    "id":"fork-join",
+    "fixed":[0],
+    "permute":[1,2,3,4,5],
+    "accept":[[1,2,3,4,5],[1,3,2,4,5],[1,3,4,2,5],[3,1,2,4,5],[3,1,4,2,5],[3,4,1,2,5]]
+  },
+  "defects":[
+    {"id":"sequence","check":"record","path":"/record/commitLog/1/trace/0/readKeys","replace":[]},
+    {"id":"sequence","check":"record","path":"/record/commitLog/1/runtimeStageId","replace":"wrong#1"},
+    {"id":"stage-read-own-write","check":"execution","path":"/state/extra","remove":true},
+    {"id":"stage-read-own-write","check":"record","path":"/record/commitLog/0/overwrite/extra","remove":true},
+    {"id":"subflow","check":"execution","path":"/children/price","remove":true},
+    {"id":"subflow","check":"record","path":"/children/price/record/commitLog/1/overwrite/fee","replace":8},
+    {"id":"scope-writes","check":"record","path":"/record/commitLog/1/overwrite/temporary","replace":null},
+    {"id":"scope-writes","check":"execution","path":"/state/items","replace":["a","b"]},
+    {"id":"sequence","check":"replay","path":"/root/1/units","replace":3}
+  ]
+}

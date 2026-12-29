@@ -1,0 +1,247 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Optional behavior and observation list",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "type": "object",
+        "required": ["id", "request", "expect"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "input"],
+            "properties": {
+              "kind": {"const": "arithmetic"},
+              "input": {"type": "integer"}
+            },
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "required": ["terminal", "state"],
+            "properties": {
+              "terminal": {"const": "complete"},
+              "state": {
+                "type": "object",
+                "required": ["triple", "add"],
+                "properties": {
+                  "triple": {"type": "integer"},
+                  "add": {"type": "integer"}
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["id", "request", "resume", "expect"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "input"],
+            "properties": {
+              "kind": {"const": "approval"},
+              "input": {"type": "integer"}
+            },
+            "additionalProperties": false
+          },
+          "resume": {
+            "type": "object",
+            "required": ["mode", "answer"],
+            "properties": {
+              "mode": {
+                "enum": ["live", "restart"]
+              },
+              "answer": {}
+            },
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "required": ["terminal", "prompt", "calls", "state"],
+            "properties": {
+              "terminal": {"const": "complete"},
+              "prompt": {
+                "type": "object",
+                "required": ["n"],
+                "properties": {
+                  "n": {"type": "integer"}
+                },
+                "additionalProperties": false
+              },
+              "calls": {
+                "const": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              "state": {
+                "type": "object",
+                "required": ["n", "answer"],
+                "properties": {
+                  "n": {"type": "integer"},
+                  "answer": {}
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["id", "request", "expect"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "policy"],
+            "properties": {
+              "kind": {"const": "failure"},
+              "policy": {"const": "strict"}
+            },
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "required": ["terminal", "joined"],
+            "properties": {
+              "terminal": {"const": "failed"},
+              "joined": {
+                "const": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["id", "request", "expect"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "policy"],
+            "properties": {
+              "kind": {"const": "failure"},
+              "policy": {"const": "best"}
+            },
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "required": ["terminal", "joined", "state"],
+            "properties": {
+              "terminal": {"const": "complete"},
+              "joined": {
+                "const": true
+              },
+              "state": {"type": "object"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["id", "request"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "policy"],
+            "properties": {
+              "kind": {"const": "failure"},
+              "policy": {"const": "default"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": ["id", "request", "expect"],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "request": {
+            "type": "object",
+            "required": ["kind", "policy", "input", "patch"],
+            "properties": {
+              "kind": {"const": "mount"},
+              "policy": {
+                "enum": ["concat", "replace"]
+              },
+              "input": {
+                "type": "array",
+                "items": {},
+                "minItems": 0
+              },
+              "patch": {
+                "type": "array",
+                "items": {},
+                "minItems": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "required": ["terminal", "state"],
+            "properties": {
+              "terminal": {"const": "complete"},
+              "state": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {},
+                    "minItems": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    ]
+  },
+  "minItems": 11,
+  "maxItems": 11,
+  "definitions": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    }
+  }
+}
