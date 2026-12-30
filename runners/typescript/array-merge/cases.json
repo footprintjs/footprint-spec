@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0",
+  "base": "be30853ed43ab35f5ad6a7874949c08ecfd2e5845110bbc455a8fb5e6f3e986b",
+  "cases": [
+    {"id":"new-list","before":{},"patch":{"a":[1,1,2]},"after":{"a":[1,1,2]}},
+    {"id":"clear-list","before":{"a":[1,2]},"patch":{"a":[]},"after":{"a":[]}},
+    {"id":"object-on-list","before":{"a":[1,2]},"patch":{"a":{"extra":3}},"after":{"a":{"0":1,"1":2,"extra":3}}},
+    {"id":"merge-list-control","before":{"a":[0,0]},"patch":{"a":[1,1,2]},"after":{"a":[0,1,2]}},
+    {"id":"merge-object-control","before":{"a":{"x":1}},"patch":{"a":{"extra":3}},"after":{"a":{"x":1,"extra":3}}},
+    {"id":"nested-reset","before":{"p":{"keep":4,"a":[2]},"flag":true},"patch":{"p":{"a":[]}},"after":{"p":{"keep":4,"a":[]},"flag":true}},
+    {"id":"index-collision","before":{"a":[{"x":1},2]},"patch":{"a":{"0":{"y":2},"1":4}},"after":{"a":{"0":{"x":1,"y":2},"1":4}}},
+    {"id":"scalar-to-list","before":{"a":3},"patch":{"a":[4,4]},"after":{"a":[4,4]}},
+    {"id":"primitive-equality","before":{"a":[null,1,true,"1","é",1]},"patch":{"a":[true,null,"é",false,1,0]},"after":{"a":[null,1,true,"1","é","é",false,0]}},
+    {"id":"composite-occurrences","before":{"a":[{"x":1},[2]]},"patch":{"a":[{"x":1},[2]]},"after":{"a":[{"x":1},[2],{"x":1},[2]]}},
+    {"id":"empty-base","before":{"a":[]},"patch":{"a":[1,1,2]},"after":{"a":[1,2]}}
+  ]
+}

@@ -1,7 +1,8 @@
 import {nativeIdentity} from './identity.mjs';
 // Build the separate test probes against the same sources as the rc.2 tools.
 import {execFileSync} from 'node:child_process';
-import {readdirSync,mkdirSync,writeFileSync} from 'node:fs';
+import {linkInputs} from './layout.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
@@ -35,11 +36,8 @@ const args=['build','-c',configuration,'--package-path',swift,'--scratch-path',j
   '--cache-path',join(work,'cache'),'-Xswiftc','-warnings-as-errors','-j','4'];
 execFileSync('swift',args,{stdio:'inherit'});
 const bin=execFileSync('swift',[...args,'--show-bin-path'],{encoding:'utf8'}).trim();
-const objects=join(bin,'Footprint.build');
-const inputs=readdirSync(objects).filter(f=>f.endsWith('.swift.o')).map(f=>join(objects,f));
-assert.ok(inputs.length,'missing SwiftPM objects');
 execFileSync('swiftc',['-swift-version','6','-warnings-as-errors','-parse-as-library',
-  '-module-cache-path',join(bin,'ModuleCache'),'-I',join(bin,'Modules'),...inputs,
+  '-module-cache-path',join(bin,'ModuleCache'),...linkInputs(bin),
   file('Probe.swift'),'-o',join(work,'swift-probe')],{stdio:'inherit'});
 
 assert.deepEqual(revisions(),inputsAtStart,'source revisions changed during build');
