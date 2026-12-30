@@ -30,7 +30,7 @@ test('reject old merge answers, wrong deltas, substituted sets and wrong interme
     const item = data.cases.find(x=>x.id===id);
     const wrong = structuredClone(expected(item));
     wrong.state.box.a = bad;
-    assert.throws(()=>checkWrite(item,wrong),/live state/);
+    assert.throws(()=>checkWrite(item,wrong),/root\.state/);
     assert.throws(()=>checkReplay(item,[item.before,{a:bad}],true),/replayed/);
   }
   const item = data.cases[3];
@@ -53,4 +53,13 @@ test('an unavailable writer or reader never counts as an array pass',()=>{
   assert.equal(passed,false);
   assert.equal(results.length,3);
   assert.ok(results.every(row=>row.status!=='pass'));
+});
+
+test('a failed or paused chart cannot pass by writing the right final value',()=>{
+  const item = cases().cases[0];
+  const run = expected(item);
+  checkWrite(item,{...run,terminal:'complete'});
+  for (const terminal of ['failed','paused']) {
+    assert.throws(()=>checkWrite(item,{...run,terminal}),/terminal/);
+  }
 });

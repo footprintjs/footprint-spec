@@ -31,7 +31,7 @@ mapping keep their existing rules.
 
 For each case, start with an empty root. Stage `seed#0` sets `box` to
 `before`. Stage `patch#1` merges `patch` into `box`. Give the engine
-only these operations. Require the entire live result to equal
+only these operations. Require the chart to complete and the entire live result to equal
 `{"box": after}`. With the base delta settings, require exactly one trace row
 per commit with path `box`, no read keys and the corresponding verb.
 The first commit carries `overwrite.box = before`, the second

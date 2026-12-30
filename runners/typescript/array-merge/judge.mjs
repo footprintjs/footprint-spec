@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stateAt} from 'foottrace';
 import {parse, sha} from '../bundle.mjs';
-import {record} from '../judge.mjs';
+import {execution,record} from '../judge.mjs';
 
 export const digest = '2e4675063f5d3d45bf425aa64721c39c4c1a740c710f32baadb3c71d5593f904';
 
@@ -44,7 +44,7 @@ export function direct({before,patch}) {
 
 export function checkWrite(item, actual) {
   const expect = expected(item);
-  assert.deepEqual(actual.state,expect.state,'live state');
+  execution(actual,expect);
   record(actual,{expect},{});
 }
 
