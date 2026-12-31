@@ -6,6 +6,7 @@ These questions extend the [reader draft](../0.1.0/README.md) without changing i
 | --- | ---: | ---: | --- |
 | [replay.json](replay.json) | 22 | 32 | Missing operands, parent replacements and list holes |
 | [portable.json](portable.json) | 42 | 80 | Parent merges, list paths and append tails |
+| [seeded.json](seeded.json) | 17 | 73 | Initial state, list operands and writer recovery |
 
 ## Apply a step as a unit
 
@@ -44,13 +45,24 @@ A list can grow at its next index. A write beyond that point or a deletion that 
 
 A surviving append needs a list in `overwrite` at the recorded path. An empty list is a valid tail. A scalar, null or object cannot stand in for a tail. A declared redaction covering the append path can supply a masked placeholder instead. Apply the existing mask and keep the original redaction paths. A sibling mask gives no such permission. A superseded append requires no separate tail.
 
-## Run either suite
+## FT-CROSS-06 and FT-JS-11 · Replay, writers and reads must agree
+
+Use the same starting state for all three questions. When the record supplies an `initialState`, start there even for a writer lookup. The initial state has no writer. For a `before` count of `n`, consider exactly the first `n` log entries, including gaps. A list present at the start imposes the same path rules as a list supplied by an earlier step.
+
+When a step replaces a parent, compare the child before and after the step. For example, starting from `{"a":{"x":null}}`, setting `a` to `{}` removes `x` and counts as a write to it. Setting `a` to `{"x":null}` leaves the child unchanged. Both count as direct writes to `a`.
+
+Validate paths independently in the target state and in the recorded operand tree. Within either `overwrite` or `updates`, a list supplies only its stored items through valid indices. For a write to `["a","length"]`, the operand `{"a":[]}` supplies no value, even if the target `a` is an object. The operand `{"a":{"length":0}}` supplies zero. A missing required value invalidates the entire step.
+
+A refused step leaves the preceding state readable. Affected fields lose attribution across the gap. A later complete write to a field restores its writer. A read after that write can cite it while still reporting the earlier `commit-gap`.
+
+## Run the suites
 
 From `runners/typescript` with the target JavaScript reader selected, pass both compiled native executables and a fresh report path. The default suite is `replay`.
 
 ```sh
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader replay-result.json
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader portable-result.json portable
+node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader seeded-result.json seeded
 ```
 
-The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. Neither suite allows exemptions.
+The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. All suites require exact answers.

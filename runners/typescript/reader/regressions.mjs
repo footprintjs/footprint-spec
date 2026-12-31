@@ -9,9 +9,10 @@ const [rust, swift, file, suite = 'replay', ...extra] = process.argv.slice(2);
 assert.ok(file && !extra.length, 'Pass Rust executable, Swift executable, fresh report path and optional suite');
 const suites = {
   replay: {sha256: '7936a73dfeff30e9f2928553d54569e309a05bfcbe8b15c42d8a5009dd0d0fe0', records: 22, checks: 32},
-  portable: {sha256: '354b45c5b805da5617aafc06b2245084ed90bb64d54f328faff87f50452c5a61', records: 42, checks: 80}
+  portable: {sha256: '354b45c5b805da5617aafc06b2245084ed90bb64d54f328faff87f50452c5a61', records: 42, checks: 80},
+  seeded: {sha256: '9330cb8e326b4887faa05be6fe55c024863f2468fc397dde28a0aaa5bb661ebd', records: 17, checks: 73}
 };
-assert.ok(Object.hasOwn(suites, suite), 'Choose replay or portable');
+assert.ok(Object.hasOwn(suites, suite), 'Choose replay, portable or seeded');
 const entry = suites[suite];
 const raw = readFileSync(new URL('../../../reader/regressions/'+suite+'.json', import.meta.url), 'utf8');
 const checks = readSuite(raw, entry);

@@ -54,7 +54,7 @@ function answer(record,q) {
       const view = stateAt(record,n-1);
       return {state:view.state,basis:view.basis,gaps:(view.skipped ?? []).map(v=>v.index),redacted:view.redactedPaths};
     }
-    case 'lastWriter': return {writer:findLastWriter(log,key,n)?.runtimeStageId ?? null};
+    case 'lastWriter': return {writer:findLastWriter(log,key,n,record)?.runtimeStageId ?? null};
     default: throw new Error('unknown reader question');
   }
 }
