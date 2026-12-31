@@ -72,6 +72,27 @@ A query for a missing child is valid. Replacing a parent cannot create a writer 
 
 Each operation in a step needs a string path. A null path makes the whole step unreadable even if another operation in it has a valid path and value. Preserve the previous state and report the gap. A writer query ending before the damaged step still sees earlier writes. A query including the gap cannot credit a writer through it. A later complete write restores attribution at its original position. A read can cite that write and still report the earlier gap.
 
+## FT-JS-15 · Saved clears
+
+The independent [clears.json](clears.json) group adds 42 questions on 21
+records. Keep it separate from the 368 questions above and in the draft.
+The comparison covers the JSON value returned to a caller. A JavaScript
+caller can also inspect an own field containing undefined before serialization.
+
+Only a retained set can carry `cleared: true`. Its parent must exist in
+`overwrite`. The final field must be omitted on an object, or present as
+null at a valid list position. Reject a conflicting value, a missing parent,
+a hole, a different verb or any other marker value. Keep the usual rule
+for a missing unmarked operand. Reject the entire step when evidence is
+invalid, including otherwise readable sibling writes.
+
+A clear is a recorded write. Keep the other writes. When returning JSON,
+omit cleared object fields and retain list positions as null. A later mask
+can still hide a cleared slot, including after a skipped step. A deletion
+removes the slot and a later mask cannot recreate it. A literal null on
+an unmarked set remains a value. No rule infers clears inside larger values
+whose children have no trace rows.
+
 ## Run the suites
 
 From `runners/typescript` with the target JavaScript reader selected, pass both compiled native executables and a fresh report path. The default suite is `replay`.
@@ -81,6 +102,7 @@ node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader replay-re
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader portable-result.json portable
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader seeded-result.json seeded
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader selectors-result.json selectors
+node reader/clears.mjs /path/to/rust-reader /path/to/swift-reader clears-result.json
 ```
 
 The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. All suites require exact answers.

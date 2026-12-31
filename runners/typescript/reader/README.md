@@ -10,9 +10,10 @@ This development tool runs [reader 0.1.0](../../../reader/0.1.0/). The JSON case
 npm ci --ignore-scripts
 npm test
 node reader/run.mjs "$RUST" "$SWIFT" report.json
+node reader/clears.mjs "$RUST" "$SWIFT" clears-report.json
 ~~~
 
-The command checks all 368 questions, including the four [supplemental suites](../../../reader/regressions/). It writes the reader version, input digests, counts and discrepancies. Every discrepancy fails the check. Missing, extra and duplicate responses are errors.
+The first reader command checks all 368 questions, including the four [supplemental suites](../../../reader/regressions/). The second separately checks 42 answers about saved clears after conversion to JSON. Reports include the reader version, input digests, counts and discrepancies. Every discrepancy fails the check. Missing, extra and duplicate responses are errors.
 
 ## What the comparison measures
 
