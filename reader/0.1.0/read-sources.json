@@ -1,0 +1,588 @@
+[
+  {
+    "id": "serial",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"idx":2,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":2},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"latest","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":1,"during":[],"initial":"absent","recorded":true,"gaps":[]}},
+      {
+        "id": "self-excluded",
+        "question": {"kind":"readSources","path":["units"],"at":0},
+        "expected": {"before":null,"during":[],"initial":"absent","recorded":false,"gaps":["unconfirmed-read"]}
+      },
+      {
+        "id": "unlisted",
+        "question": {"kind":"readSources","path":["result"],"at":2},
+        "expected": {"before":null,"during":[],"initial":"absent","recorded":false,"gaps":["unconfirmed-read"]}
+      },
+      {"id":"empty","question":{"kind":"readSources","path":[],"at":1},"expected":{"error":"invalid-path"}},
+      {"id":"delimiter","question":{"kind":"readSources","path":["u\u001fn"],"at":1},"expected":{"error":"invalid-path"}},
+      {"id":"start","question":{"kind":"readSources","path":["units"],"at":-1},"expected":{"error":"out-of-bounds"}},
+      {"id":"end","question":{"kind":"readSources","path":["units"],"at":3},"expected":{"error":"out-of-bounds"}},
+      {"id":"invalid-low","question":{"kind":"readSources","path":[],"at":-1},"expected":{"error":"out-of-bounds"}},
+      {"id":"invalid-high","question":{"kind":"readSources","path":[],"at":3},"expected":{"error":"out-of-bounds"}}
+    ]
+  },
+  {
+    "id": "pinned",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"earlier","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "overlap",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1,
+          "sawUntil": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"possible","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[1],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "whole-window",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 0,
+          "sawUntil": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"ordered","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":null,"during":[0,1],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "look-ended",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 0,
+          "sawUntil": 1
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "no-later-write",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":null,"during":[0],"initial":"absent","recorded":true,"gaps":[]}
+      }
+    ]
+  },
+  {
+    "id": "bad-start",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "widen",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":null,"during":[0,1],"initial":"absent","recorded":true,"gaps":["invalid-window"]}
+      }
+    ]
+  },
+  {
+    "id": "bad-end",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1,
+          "sawUntil": 4
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "widen",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":0,"during":[1],"initial":"absent","recorded":true,"gaps":["invalid-window"]}
+      }
+    ]
+  },
+  {
+    "id": "no-start",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "sawUntil": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "widen",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":null,"during":[0,1],"initial":"absent","recorded":true,"gaps":["invalid-window"]}
+      }
+    ]
+  },
+  {
+    "id": "sparse",
+    "record": {
+      "commitLog": [
+        {"idx":10,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":12,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 13,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 11,
+          "sawUntil": 13
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"positions","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[1],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "silent",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 4,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"two-placements","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[1],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "restart",
+    "record": {
+      "commitLog": [
+        {"idx":9,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":0,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 1,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 0
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"prior-stretch","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "different-field",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"other","runtimeStageId":"other#1","trace":[{"path":"stock","verb":"set","readKeys":[]}],"overwrite":{"stock":4},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1,
+          "sawUntil": 2
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"excluded","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "first",
+    "record": {
+      "commitLog": [
+        {
+          "idx": 0,
+          "stageId": "use",
+          "runtimeStageId": "use#0",
+          "trace": [{"path":"result","verb":"set","readKeys":["units","other","a.b"]}],
+          "overwrite": {"result":null},
+          "updates": {}
+        }
+      ],
+      "initialState": {"units":null,"a.b":2}
+    },
+    "checks": [
+      {"id":"null","question":{"kind":"readSources","path":["units"],"at":0},"expected":{"before":null,"during":[],"initial":"present","recorded":true,"gaps":[]}},
+      {"id":"absent","question":{"kind":"readSources","path":["other"],"at":0},"expected":{"before":null,"during":[],"initial":"absent","recorded":true,"gaps":[]}},
+      {"id":"literal-dot","question":{"kind":"readSources","path":["a.b"],"at":0},"expected":{"before":null,"during":[],"initial":"present","recorded":true,"gaps":[]}},
+      {
+        "id": "segments",
+        "question": {"kind":"readSources","path":["a","b"],"at":0},
+        "expected": {"before":null,"during":[],"initial":"absent","recorded":false,"gaps":["unconfirmed-read"]}
+      }
+    ]
+  },
+  {
+    "id": "log-only",
+    "record": {
+      "commitLog": [{"idx":0,"stageId":"use","runtimeStageId":"use#0","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":null},"updates":{}}]
+    },
+    "checks": [{"id":"unknown","question":{"kind":"readSources","path":["units"],"at":0},"expected":{"before":null,"during":[],"initial":"unknown","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "continuation",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"idx":2,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":2},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "no-new-read",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":1,"during":[],"initial":"absent","recorded":false,"gaps":["continuation","unconfirmed-read"]}
+      }
+    ]
+  },
+  {
+    "id": "mask",
+    "record": {
+      "commitLog": [
+        {
+          "idx": 0,
+          "stageId": "seed",
+          "runtimeStageId": "seed#0",
+          "trace": [{"path":"units","verb":"set","readKeys":[]}],
+          "overwrite": {"units":2},
+          "updates": {},
+          "redactedPaths": ["units"]
+        },
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":0},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "flagged",
+        "question": {"kind":"readSources","path":["units"],"at":1},
+        "expected": {"before":0,"during":[],"initial":"absent","recorded":true,"gaps":["redacted"]}
+      }
+    ]
+  },
+  {
+    "id": "masked-other",
+    "record": {
+      "commitLog": [
+        {
+          "idx": 0,
+          "stageId": "seed",
+          "runtimeStageId": "seed#0",
+          "trace": [{"path":"units","verb":"set","readKeys":[]}],
+          "overwrite": {"units":2},
+          "updates": {},
+          "redactedPaths": ["other"]
+        },
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":0},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"unrelated","question":{"kind":"readSources","path":["units"],"at":1},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "damaged",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {
+          "idx": 1,
+          "stageId": "bump",
+          "runtimeStageId": "bump#1",
+          "trace": [{"path":"units","verb":"set","readKeys":[]},{"path":"bad","verb":"invalid","readKeys":[]}],
+          "overwrite": {"units":5},
+          "updates": {}
+        },
+        {"idx":2,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":2},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"skipped","question":{"kind":"state","after":2},"expected":{"state":{"units":2},"gaps":[1],"basis":"initial+log","redacted":[]}},
+      {
+        "id": "source",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":null,"during":[],"initial":"absent","recorded":true,"gaps":["commit-gap"]}
+      }
+    ]
+  },
+  {
+    "id": "repaired",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"idx":2,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":2},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"included","question":{"kind":"state","after":2},"expected":{"state":{"units":5},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"source","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":1,"during":[],"initial":"absent","recorded":true,"gaps":[]}}
+    ]
+  },
+  {
+    "id": "initial-remove",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"delete","readKeys":[]}],"overwrite":{},"updates":{}},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {"p":{"x":1}}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":1},"expected":{"before":0,"during":[],"initial":"present","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "logged-remove",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"load","runtimeStageId":"load#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":1,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"delete","readKeys":[]}],"overwrite":{},"updates":{}},
+        {"idx":2,"stageId":"use","runtimeStageId":"use#2","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":2},"expected":{"before":1,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "initial-equal",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {"p":{"x":1}}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":1},"expected":{"before":null,"during":[],"initial":"present","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "logged-equal",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"load","runtimeStageId":"load#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":1,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":2,"stageId":"use","runtimeStageId":"use#2","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "initial-direct",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p\u001fx","verb":"delete","readKeys":[]}],"overwrite":{},"updates":{}},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {"p":{"x":1}}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":1},"expected":{"before":0,"during":[],"initial":"present","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "logged-direct",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"load","runtimeStageId":"load#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":1,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p\u001fx","verb":"delete","readKeys":[]}],"overwrite":{},"updates":{}},
+        {"idx":2,"stageId":"use","runtimeStageId":"use#2","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":2},"expected":{"before":1,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "initial-changed",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":5}},"updates":{}},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {"p":{"x":1}}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":1},"expected":{"before":0,"during":[],"initial":"present","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "logged-changed",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"load","runtimeStageId":"load#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":1}},"updates":{}},
+        {"idx":1,"stageId":"edit","runtimeStageId":"edit#0","trace":[{"path":"p","verb":"set","readKeys":[]}],"overwrite":{"p":{"x":5}},"updates":{}},
+        {"idx":2,"stageId":"use","runtimeStageId":"use#2","trace":[{"path":"result","verb":"set","readKeys":["p\u001fx"]}],"overwrite":{"result":null},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"child","question":{"kind":"readSources","path":["p","x"],"at":2},"expected":{"before":1,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "offset-tail",
+    "record": {
+      "commitLog": [
+        {"idx":10,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":11,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":["units"]}],"overwrite":{"result":2},"updates":{},"beganAt":11}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"implicit-clock","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "late-mask",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {
+          "idx": 1,
+          "stageId": "bump",
+          "runtimeStageId": "bump#1",
+          "trace": [{"path":"units","verb":"set","readKeys":[]}],
+          "overwrite": {"units":5},
+          "updates": {},
+          "redactedPaths": ["units"]
+        },
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"after-look","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "late-gap",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"invalid"}],"overwrite":{"units":5},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "copy",
+          "runtimeStageId": "copy#2",
+          "trace": [{"path":"result","verb":"set","readKeys":["units"]}],
+          "overwrite": {"result":2},
+          "updates": {},
+          "beganAt": 1
+        }
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"after-look","question":{"kind":"readSources","path":["units"],"at":2},"expected":{"before":0,"during":[],"initial":"absent","recorded":true,"gaps":[]}}]
+  },
+  {
+    "id": "malformed-reads",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"idx":2,"stageId":"copy","runtimeStageId":"copy#2","trace":[{"path":"result","verb":"set","readKeys":"not-units"}],"overwrite":{"result":2},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "no-substring",
+        "question": {"kind":"readSources","path":["units"],"at":2},
+        "expected": {"before":1,"during":[],"initial":"absent","recorded":false,"gaps":["unconfirmed-read"]}
+      }
+    ]
+  }
+]

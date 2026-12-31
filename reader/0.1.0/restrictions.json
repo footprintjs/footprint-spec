@@ -1,0 +1,270 @@
+[
+  {
+    "id": "witness-live",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "capture": {
+        "runId": "sale",
+        "logAddress": {"logRunId":"sale","drillPath":[]},
+        "commits": {"from":0,"to":2},
+        "version": 3,
+        "scope": "log",
+        "persistence": "memory-only",
+        "boundary": {"status":"completed"},
+        "channels": {
+          "reads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writes": {"status":"collected","mode":"full","reasons":[]},
+          "commitWrites": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writePrefixes": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "nestedReads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "readSources": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "inputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "outputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "fanoutHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "attention": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "control": {"mode":"unknown","status":"unknown","reasons":["unverified"]}
+        }
+      },
+      "captureWitness": {"runId":"sale","logAddress":{"logRunId":"sale","drillPath":[]},"commits":{"from":0,"to":2},"source":"live","boundary":"completed"},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"tracking-unverified","index":1}]}}]
+  },
+  {
+    "id": "witness-saved",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "capture": {
+        "runId": "sale",
+        "logAddress": {"logRunId":"sale","drillPath":[]},
+        "commits": {"from":0,"to":2},
+        "version": 3,
+        "scope": "log",
+        "persistence": "memory-only",
+        "boundary": {"status":"completed"},
+        "channels": {
+          "reads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writes": {"status":"collected","mode":"full","reasons":[]},
+          "commitWrites": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writePrefixes": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "nestedReads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "readSources": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "inputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "outputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "fanoutHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "attention": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "control": {"mode":"unknown","status":"unknown","reasons":["unverified"]}
+        }
+      },
+      "captureWitness": {"runId":"sale","logAddress":{"logRunId":"sale","drillPath":[]},"commits":{"from":0,"to":2},"source":"saved","boundary":"completed"},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"tracking-unverified","index":1}]}}]
+  },
+  {
+    "id": "capture-redacted",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "capture": {
+        "runId": "sale",
+        "logAddress": {"logRunId":"sale","drillPath":[]},
+        "commits": {"from":0,"to":2},
+        "version": 3,
+        "scope": "log",
+        "persistence": "memory-only",
+        "boundary": {"status":"completed"},
+        "channels": {
+          "reads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writes": {"status":"partial","mode":"full","reasons":["redacted"]},
+          "commitWrites": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writePrefixes": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "nestedReads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "readSources": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "inputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "outputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "fanoutHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "attention": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "control": {"mode":"unknown","status":"unknown","reasons":["unverified"]}
+        }
+      },
+      "captureWitness": {"runId":"sale","logAddress":{"logRunId":"sale","drillPath":[]},"commits":{"from":0,"to":2},"source":"live","boundary":"completed"},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"redacted","index":1}]}}]
+  },
+  {
+    "id": "saved-mask",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "capture": {
+        "runId": "sale",
+        "logAddress": {"logRunId":"sale","drillPath":[]},
+        "commits": {"from":0,"to":2},
+        "version": 3,
+        "scope": "log",
+        "persistence": "memory-only",
+        "boundary": {"status":"completed"},
+        "channels": {
+          "reads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writes": {"status":"partial","mode":"full","reasons":["redacted"]},
+          "commitWrites": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writePrefixes": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "nestedReads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "readSources": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "inputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "outputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "fanoutHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "attention": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "control": {"mode":"unknown","status":"unknown","reasons":["unverified"]}
+        }
+      },
+      "captureWitness": {"runId":"sale","logAddress":{"logRunId":"sale","drillPath":[]},"commits":{"from":0,"to":2},"source":"saved","boundary":"completed"},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"redacted","index":1}]}}]
+  },
+  {
+    "id": "capture-tracking-disabled",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "capture": {
+        "runId": "sale",
+        "logAddress": {"logRunId":"sale","drillPath":[]},
+        "commits": {"from":0,"to":2},
+        "version": 3,
+        "scope": "log",
+        "persistence": "memory-only",
+        "boundary": {"status":"completed"},
+        "channels": {
+          "reads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writes": {"status":"disabled","mode":"off","reasons":[]},
+          "commitWrites": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "writePrefixes": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "nestedReads": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "readSources": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "inputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "outputHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "fanoutHandoff": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "attention": {"mode":"unknown","status":"unknown","reasons":["unverified"]},
+          "control": {"mode":"unknown","status":"unknown","reasons":["unverified"]}
+        }
+      },
+      "captureWitness": {"runId":"sale","logAddress":{"logRunId":"sale","drillPath":[]},"commits":{"from":0,"to":2},"source":"live","boundary":"completed"},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"tracking-disabled","index":1}]}}]
+  },
+  {
+    "id": "mask-cutoff",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}},
+        {
+          "idx": 2,
+          "stageId": "notes",
+          "runtimeStageId": "notes#2",
+          "trace": [{"path":"details","verb":"set","readKeys":[]}],
+          "overwrite": {"details":"kept"},
+          "updates": {},
+          "redactedPaths": ["units\u001fpart"]
+        }
+      ],
+      "executionTree": [
+        {"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]},
+        {"id":"notes","runtimeStageId":"notes#2","stageWrites":{"units":null}}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "before",
+        "question": {"kind":"unchangedWrites","key":"units","before":2},
+        "expected": {"writes":[{"index":1,"runtimeStageId":"verify#1","stageId":"verify","readKeys":["cost","sku","stock"]}],"gaps":[]}
+      },
+      {"id":"masked","question":{"kind":"unchangedWrites","key":"units","before":3},"expected":{"writes":[],"gaps":[{"reason":"redacted","index":2}]}}
+    ]
+  },
+  {
+    "id": "masked-change",
+    "record": {
+      "commitLog": [
+        {
+          "idx": 0,
+          "stageId": "seed",
+          "runtimeStageId": "seed#0",
+          "trace": [{"path":"units","verb":"set","readKeys":[]}],
+          "overwrite": {"units":2},
+          "updates": {},
+          "redactedPaths": ["units"]
+        },
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"redacted","index":0}]}}]
+  },
+  {
+    "id": "array-mask",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"hide","runtimeStageId":"hide#0","trace":[],"overwrite":{},"updates":{},"redactedPaths":["items\u001f0"]},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"other","verb":"delete","readKeys":["items\u001f1"]}],"overwrite":{},"updates":{}}
+      ],
+      "initialState": {"items":["REDACTED",2]}
+    },
+    "checks": [
+      {
+        "id": "sibling",
+        "question": {"kind":"readSources","path":["items","1"],"at":1},
+        "expected": {"before":null,"during":[],"initial":"present","recorded":true,"gaps":["redacted"]}
+      }
+    ]
+  },
+  {
+    "id": "object-mask",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"hide","runtimeStageId":"hide#0","trace":[],"overwrite":{},"updates":{},"redactedPaths":["items\u001f0"]},
+        {"idx":1,"stageId":"use","runtimeStageId":"use#1","trace":[{"path":"other","verb":"delete","readKeys":["items\u001f1"]}],"overwrite":{},"updates":{}}
+      ],
+      "initialState": {"items":{"0":"REDACTED","1":2}}
+    },
+    "checks": [{"id":"sibling","question":{"kind":"readSources","path":["items","1"],"at":1},"expected":{"before":null,"during":[],"initial":"present","recorded":true,"gaps":[]}}]
+  }
+]

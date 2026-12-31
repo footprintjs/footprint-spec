@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "engineManifestSha256": "be30853ed43ab35f5ad6a7874949c08ecfd2e5845110bbc455a8fb5e6f3e986b",
+  "suites": [
+    {"file":"read-sources.json","sha256":"af442300c211d1ec10c8c912380d75ffd55151cbe13f730f7132943e04d24145","records":31,"checks":44},
+    {"file":"unchanged-writes.json","sha256":"2cdbbf74aa5d94c7fa6db88bc2375e46b4c9ac3f1411f9c2537390f0f065fca9","records":26,"checks":34},
+    {"file":"restrictions.json","sha256":"1a4222c0eeab05c5163d487363e98e60d06ed44bdd7d1d466d8694097ad17f30","records":9,"checks":10},
+    {"file":"replay.json","sha256":"920270bc2e4eb6b48a514fa7dab2a6eaa61ee18f5e138d221ad856e61b27a73d","records":3,"checks":10}
+  ]
+}
