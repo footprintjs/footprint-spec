@@ -1,12 +1,19 @@
 import { timing } from './timing.mjs';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
-const { stateAt, findLastWriter, findReadSources, findUnchangedWrites } = require('foottrace');
-const pkg = JSON.parse(readFileSync(new URL('../node_modules/foottrace/package.json', import.meta.url)));
-assert.equal(pkg.version,'4.6.3');
+// Engine cases use their own compatible peer. This adapter loads only the
+// exact reader package named by the separate npm alias in the same lock.
+const readerRoot = new URL('../node_modules/foottrace-reader/', import.meta.url);
+const pkg = JSON.parse(readFileSync(new URL('package.json',readerRoot),'utf8'));
+const project = JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+assert.equal(pkg.name,'foottrace');
+export const foottrace = pkg.version;
+assert.equal(project.devDependencies['foottrace-reader'],'npm:foottrace@'+foottrace);
+assert.equal(require.resolve('foottrace-reader'),realpathSync(new URL(pkg.main,readerRoot)));
+const { stateAt, findLastWriter, findReadSources, findUnchangedWrites } = require('foottrace-reader');
 const delim = '\u001f';
 const utf8 = (a,b) => Buffer.compare(Buffer.from(a),Buffer.from(b));
 
@@ -61,22 +68,3 @@ function answer(record,q) {
 export function javascript({id,record,question}) {
   return {id,answer:answer(JSON.parse(record),question)};
 }
-
-export const known = new Map();
-// Observed in 4.6.3 only. These are differences even in review mode.
-known.set('damaged/source',{label:'FT-JS-01',answer:{
-  before:1,during:[],initial:'absent',recorded:true,gaps:['commit-gap']
-}});
-known.set('initial-remove/child',{label:'FT-JS-02',answer:{
-  before:null,during:[],initial:'present',recorded:true,gaps:[]
-}});
-known.set('initial-equal/child',{label:'FT-JS-02',answer:{
-  before:0,during:[],initial:'present',recorded:true,gaps:[]
-}});
-known.set('witness-live/gap',{label:'saved-versus-live',answer:{writes:[],gaps:[]}});
-known.set('saved-mask/gap',{label:'saved-versus-live',answer:{
-  writes:[{index:1,runtimeStageId:'verify#1',stageId:'verify',readKeys:['cost','sku','stock']}],gaps:[]
-}});
-known.set('array-mask/sibling',{label:'array-mask-scope',answer:{
-  before:null,during:[],initial:'present',recorded:true,gaps:[]
-}});

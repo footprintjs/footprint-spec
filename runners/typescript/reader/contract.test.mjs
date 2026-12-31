@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decode } from '../json.mjs';
-import { loadChecks, requests, compare, readSuite } from './contract.mjs';
-import { javascript, known } from './reference.mjs';
+import { loadChecks, requests, compare, readSuite, allChecks } from './contract.mjs';
+import { javascript } from './reference.mjs';
 
 const checks = loadChecks();
 const payload = requests(checks);
 const perfect = checks.map(({id, expected:answer}) => ({id, answer}));
 const item = perfect.findIndex(v => v.answer.during?.length === 2);
 test('the request reveals no answer or allowed deviations', () => {
-  assert.ok(checks.length > 40);
+  assert.equal(checks.length,98);
   assert.equal(payload.length,checks.length);
   for (const q of payload) {
     assert.deepEqual(Object.keys(q).sort(), ['id','question','record']);
@@ -38,16 +38,26 @@ test('a bad source, reversed order, lost gap, wrong type or extra payload fails'
   rows.find(v => v.answer.gaps?.length).answer.gaps = [];
   assert.equal(compare(checks,rows).unexpected,1);
 });
-test('JS exceptions are exact, visible, and fail when stale', () => {
-  const rows = payload.map(javascript);
-  const report = compare(checks,rows,known);
+test('the pinned reader matches every expected answer without exceptions', () => {
+  const all = allChecks();
+  assert.equal(all.length,368);
+  const inputs = requests(all);
+  for (const row of inputs) assert.deepEqual(Object.keys(row).sort(),['id','question','record']);
+  const report = compare(all,inputs.map(javascript));
   assert.equal(report.unexpected,0, JSON.stringify(report.differences));
-  assert.ok(report.matches < checks.length);
-  assert.equal(report.differences.length,known.size);
-  assert.equal(compare(checks,perfect,known).unexpected,known.size);
-  const changed = structuredClone(rows);
-  changed.find(row=>known.has(row.id)).answer = {error:'invalid-record'};
-  assert.equal(compare(checks,changed,known).unexpected,1);
+  assert.equal(report.matches,all.length);
+});
+
+test('a historical exception cannot silently excuse a changed answer', () => {
+  const rows = structuredClone(perfect);
+  const wrong = {error:'wrong'};
+  const known = new Map([[rows[0].id,{label:'synthetic',answer:wrong}]]);
+  rows[0].answer = wrong;
+  assert.equal(compare(checks,rows,known).unexpected,0);
+  assert.equal(compare(checks,rows).unexpected,1);
+  assert.equal(compare(checks,perfect,known).unexpected,1);
+  rows[0].answer = {error:'other'};
+  assert.equal(compare(checks,rows,known).unexpected,1);
 });
 
 test('adapter checks exact read names and only warns through the last possible look', () => {
