@@ -1,15 +1,56 @@
-# Saved records with incomplete writes
+# Saved record regression rules · draft
 
-These 32 additional questions use the same requests and answers as the reader draft. The 22 records in `replay.json` are separate from the pinned suite. The runner checks the file digest, record count, check count and unique question IDs. Each implementation must match every expected answer.
+These questions extend the [reader draft](../0.1.0/README.md) without changing its pinned version or its observations about published readers. Each case supplies a JSON record, questions and expected answers. The suites are independent.
 
-- Read a set value and an append tail from `overwrite`. Read a merge delta from `updates`. A missing operand leaves the earlier state intact, even for unrelated fields in the same step. Keep the skipped step's position.
-- A later set or deletion of a strict parent in the same step replaces the earlier child's slot in the shared overwrite tree. Preserve the recorded paths and the original order for attribution. A sibling, an earlier parent write or a later append cannot supply that exception.
-- A list can grow at its next index. Skipping an index or removing an existing item in place would create a hole. Refuse the whole step. An explicit null is an item. A numeric field on an object stays a field.
+| File | Records | Questions | Scope |
+| --- | ---: | ---: | --- |
+| [replay.json](replay.json) | 22 | 32 | Missing operands, parent replacements and list holes |
+| [portable.json](portable.json) | 42 | 80 | Parent merges, list paths and append tails |
 
-From `runners/typescript` with the target JS reader selected, pass the two compiled native executables and an unused results path.
+## Apply a step as a unit
+
+Use the recorded operation order. A set takes its value from `overwrite`, an append takes its tail from `overwrite`, and a merge takes its delta from `updates`. A delete needs no value. The two trees are separate. A present null is a value.
+
+Validate each surviving operation against the state left by earlier operations in the same step. If a required operand is absent or any surviving operation is invalid, refuse the **whole** step. Keep the previous state, even for unrelated fields, and report a gap at the original zero-based position. A refused step supplies no writer evidence. A gap interrupts attribution until a later readable write supplies it again.
+
+A strict ancestor ends at a path segment boundary and has fewer segments than the child. Compare path segments exactly. A later set or deletion of a strict ancestor in the same step supersedes an earlier child set or append in the shared overwrite tree. Preserve the original recorded paths and order for writer attribution. Apply only the surviving values. An earlier parent write, a sibling or a later append cannot supersede that child.
+
+## FT-CROSS-03 · A parent merge can erase a child delta
+
+If a child merge still has a delta, apply the recorded operation normally. If the delta is missing, check for a **later merge** of a strict ancestor in the same step. A set, delete or append cannot explain a missing merge delta. The ancestor must have its own operand in `updates`.
+
+Starting at that ancestor's operand, follow the remaining path toward the missing child. At each level where a segment still remains, use this table.
+
+| Value at this level | What it proves |
+| --- | --- |
+| Object with the requested field | Continue into that field. |
+| Object without the field | This merge could have preserved the child. It gives no proof of replacement. |
+| Number, string, boolean or null | The merge replaces the subtree. |
+| Empty list | The merge clears the list. |
+| Nonempty list and a named segment | A list cannot preserve a named field. The merge replaces that field. |
+| Nonempty list and an index segment | A list union can retain an existing item. Stop here. Even a scalar deeper inside the delta cannot prove replacement. |
+
+Only a proven replacement by a qualifying later merge lets the reader skip the missing child value. Keep the recorded child write for attribution. Otherwise refuse the step. Check all other operations independently.
+
+For example, merging into `["c","y"]` and then into `["c"]` can leave only `{"c":[1]}` in `updates`. The list replaces the named field. With `{"c":{}}`, an existing `y` might have survived, so its missing delta causes a gap. The first four portable records cover both full and delta encodings of the parent list and object examples.
+
+## FT-CROSS-04 · List paths must identify items
+
+An index segment is `0` or a sequence of ASCII decimal digits beginning with `1` through `9`, with value at most `9223372036854775807`. Use the same definition for the parent merge test. At an actual list every segment must be an index, including intermediate segments and deletes. Names such as `01`, `-1`, `note` and `length` are invalid on lists. They remain ordinary fields on an object.
+
+A list can grow at its next index. A write beyond that point or a deletion that leaves a hole invalidates the step. An explicit null occupies a slot. To remove an item, store a replacement list.
+
+## FT-CROSS-05 · Append requires a list tail
+
+A surviving append needs a list in `overwrite` at the recorded path. An empty list is a valid tail. A scalar, null or object cannot stand in for a tail. A declared redaction covering the append path can supply a masked placeholder instead. Apply the existing mask and keep the original redaction paths. A sibling mask gives no such permission. A superseded append requires no separate tail.
+
+## Run either suite
+
+From `runners/typescript` with the target JavaScript reader selected, pass both compiled native executables and a fresh report path. The default suite is `replay`.
 
 ```sh
-node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader result.json
+node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader replay-result.json
+node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader portable-result.json portable
 ```
 
-The command reports differences and exits unsuccessfully if any answer differs. These cases do not change the version, published expectations or known observations of the pinned reader suite.
+The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. Neither suite allows exemptions.
