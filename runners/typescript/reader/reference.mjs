@@ -16,7 +16,7 @@ function sources(record, at, key) {
   const log = record.commitLog;
   const row = log[at];
   const {before,during,initialStatePresence:initial,absenceReason,redacted} =
-    findReadSources(log,at,key,record);
+    findReadSources(log,at,key,{source:'saved',initialState:record.initialState});
   const continuation = log.slice(0,at).some(c => c.runtimeStageId === row.runtimeStageId);
   const recorded = !continuation && Array.isArray(row.trace) && row.trace.some(t =>
     Array.isArray(t?.readKeys) && t.readKeys.includes(key));
@@ -54,7 +54,7 @@ function answer(record,q) {
       const view = stateAt(record,n-1);
       return {state:view.state,basis:view.basis,gaps:(view.skipped ?? []).map(v=>v.index),redacted:view.redactedPaths};
     }
-    case 'lastWriter': return {writer:findLastWriter(log,key,n,record)?.runtimeStageId ?? null};
+    case 'lastWriter': return {writer:findLastWriter(log,key,n,{source:'saved',initialState:record.initialState})?.runtimeStageId ?? null};
     default: throw new Error('unknown reader question');
   }
 }

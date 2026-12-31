@@ -7,6 +7,7 @@ These questions extend the [reader draft](../0.1.0/README.md) without changing i
 | [replay.json](replay.json) | 22 | 32 | Missing operands, parent replacements and list holes |
 | [portable.json](portable.json) | 42 | 80 | Parent merges, list paths and append tails |
 | [seeded.json](seeded.json) | 17 | 73 | Initial state, list operands and writer recovery |
+| [selectors.json](selectors.json) | 39 | 85 | Stored children, malformed trace paths and recovery |
 
 ## Apply a step as a unit
 
@@ -55,6 +56,22 @@ Validate paths independently in the target state and in the recorded operand tre
 
 A refused step leaves the preceding state readable. Affected fields lose attribution across the gap. A later complete write to a field restores its writer. A read after that write can cite it while still reporting the earlier `commit-gap`.
 
+## FT-CROSS-07 through FT-CROSS-09 · Which children exist?
+
+Follow the stored JSON one segment at a time. Apply the same rule to the starting state and to the values before and after a parent write.
+
+| Parent | Children available to a query |
+| --- | --- |
+| Object | Exactly the fields in the object. A field named `length` or `0` is valid. |
+| List | Only stored items at valid indices. Names like `length`, `map` and `concat` are absent. |
+| String, number, boolean or null | None. A string is one value, including when a segment is `0`. |
+
+A query for a missing child is valid. Replacing a parent cannot create a writer for a child missing both before and after that step. For example, setting `a` to `[]` from an empty object leaves `["a","length"]` absent. Setting `a` to `{"length":0}` instead writes that child. A recorded read can name an absent child.
+
+## FT-JS-13 · Malformed paths in the log
+
+Each operation in a step needs a string path. A null path makes the whole step unreadable even if another operation in it has a valid path and value. Preserve the previous state and report the gap. A writer query ending before the damaged step still sees earlier writes. A query including the gap cannot credit a writer through it. A later complete write restores attribution at its original position. A read can cite that write and still report the earlier gap.
+
 ## Run the suites
 
 From `runners/typescript` with the target JavaScript reader selected, pass both compiled native executables and a fresh report path. The default suite is `replay`.
@@ -63,6 +80,7 @@ From `runners/typescript` with the target JavaScript reader selected, pass both 
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader replay-result.json
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader portable-result.json portable
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader seeded-result.json seeded
+node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader selectors-result.json selectors
 ```
 
 The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. All suites require exact answers.
