@@ -50,3 +50,7 @@ The optional [failure and history checks](runners/typescript/failure-history/REA
 4. Record the exact versions and writer by reader results using the [report schema](schemas/report.json). Keep unsupported and untested features visible.
 
 A test suite can use the data without installing this repository's example tools. Private checkpoints remain local to the originating engine. See the [record document](https://github.com/footprintjs/foottrace/blob/0d50d8c394cb17dd9d6aef7cc8737e3ff2e57bd4/docs/guides/record-contract.md) for the underlying wire format.
+
+## Compare array merges
+
+The optional [array merge checks](runners/typescript/array-merge/README.md) define how to merge a new list, clear a list and merge an object over numbered list entries. Eleven examples test the live result, the saved patch and every replay step. They are scored separately from 1.0.0.
