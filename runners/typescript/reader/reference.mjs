@@ -15,7 +15,7 @@ const utf8 = (a,b) => Buffer.compare(Buffer.from(a),Buffer.from(b));
 function sources(record, at, key) {
   const log = record.commitLog;
   const row = log[at];
-  const {before,during,initialStatePresence:initial,absenceReason} =
+  const {before,during,initialStatePresence:initial,absenceReason,redacted} =
     findReadSources(log,at,key,record);
   const continuation = log.slice(0,at).some(c => c.runtimeStageId === row.runtimeStageId);
   const recorded = !continuation && Array.isArray(row.trace) && row.trace.some(t =>
@@ -28,7 +28,7 @@ function sources(record, at, key) {
   // Replay supplies warnings even if the JS source lookup still credits the row.
   const replay = stateAt(record,until-1);
   if (replay.skipped?.length) gaps.push('commit-gap');
-  if (absenceReason === 'redacted' || replay.redactedPaths.some(path =>
+  if (redacted || absenceReason === 'redacted' || replay.redactedPaths.some(path =>
       path === key || path.startsWith(key+delim) || key.startsWith(path+delim))) gaps.push('redacted');
   return {before:before === -1 ? null : before,during,initial,recorded,gaps:gaps.sort()};
 }
@@ -43,7 +43,7 @@ function answer(record,q) {
   switch (q.kind) {
     case 'readSources': return sources(record,n,key);
     case 'unchangedWrites': {
-      const {writes,gaps} = findUnchangedWrites(record,q.key,n);
+      const {writes,gaps} = findUnchangedWrites(record,q.key,n,{source:'saved'});
       return {
         writes:writes.map(({commitIdx:index,runtimeStageId,stageId,readKeys}) =>
           ({index,runtimeStageId,stageId,readKeys:[...new Set(readKeys)].sort(utf8)})),
