@@ -23,3 +23,9 @@ The JS adapter loads the exact Foottrace package pinned as `foottrace-reader`. T
 The adapter checks the queried commit separately from the earlier writer window. An unreadable commit keeps its position and cannot confirm a read. A well-formed read can survive a failed list edit. Foottrace 5.0.0 reports that failure through the replay gap text. When updating the pin, check the list-edit regression alongside the missing-operand and null-entry tests.
 
 The checker deliberately alters answers in its tests. The companion digest and input files must be reviewed independently before updating the pin. Never update the expected facts from a reader's observed output.
+
+## Pull request checks
+
+The [Shared reader checks](../../../.github/workflows/readers.yml) workflow runs on every pull request and on pushes to main. A single macOS job builds the Rust and Swift 0.2.0 adapters at their released commits and uses the locked JavaScript reader 5.0.0. It verifies the published checksum list and all 15 files before running the three comparisons and the runner test suite.
+
+The job summary shows 368 original checks, 62 clear checks and 9 evidence checks per reader. A failing command, missing result, shortened group, stale exception or mismatch fails the job. To check the same reports locally, use `all.json`, `clears.json` and `evidence.json` as the three output names above in a fresh directory. From `runners/typescript` run `node reader/ci-report.mjs /path/to/reports`.

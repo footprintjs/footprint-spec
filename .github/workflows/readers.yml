@@ -1,0 +1,98 @@
+name: Shared reader checks
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  file-size:
+    uses: footprintjs/ci/.github/workflows/file-size.yml@f33416225e6a93ae55e98d1d3e72f69b7fa2a8d5
+    with:
+      tool_sha: 'f33416225e6a93ae55e98d1d3e72f69b7fa2a8d5'
+
+  readers:
+    name: 439 checks per reader (JS, Rust, Swift)
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the spec
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: spec
+          persist-credentials: false
+
+      - name: Verify the published reader 0.1.0 checksums
+        working-directory: spec
+        run: |
+          echo '8d551ff9ee743423a6a7d8be7201a0b99db3323c1d9abe7b9737d0133e8a4d85  reader/0.1.0.sha256' | shasum -a 256 -c -
+          shasum -a 256 -c reader/0.1.0.sha256
+
+      - name: Check out Foottrace Rust v0.2.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: footprintjs/foottrace-rust
+          ref: d52d5a480652282986aa46e116d1459cb3793f0c
+          path: rust
+          persist-credentials: false
+
+      - name: Check out Foottrace Swift 0.2.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: footprintjs/foottrace-swift
+          ref: a5ade1e7a63afaa50dcdbcd8d40a673ec323b287
+          path: swift
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+
+      - name: Install the locked comparison tool and JS reader
+        id: install
+        working-directory: spec/runners/typescript
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Build the Rust adapter
+        working-directory: rust
+        env:
+          RUSTUP_TOOLCHAIN: '1.88.0'
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          cargo build --locked --release --example reader_contract
+
+      - name: Build the Swift adapter
+        working-directory: swift
+        run: |
+          swiftc --version
+          swiftc -swift-version 6 -warnings-as-errors -module-name Foottrace \
+            -emit-module -emit-module-path "$RUNNER_TEMP/Foottrace.swiftmodule" \
+            -emit-library -static Sources/Foottrace/*.swift -o "$RUNNER_TEMP/libFoottrace.a"
+          swiftc -swift-version 6 -warnings-as-errors -I "$RUNNER_TEMP" \
+            "$RUNNER_TEMP/libFoottrace.a" scripts/ReaderContract.swift -o "$RUNNER_TEMP/swift-reader"
+
+      - name: Compare all three readers with the frozen answers
+        working-directory: spec/runners/typescript
+        run: |
+          rust="$GITHUB_WORKSPACE/rust/target/release/examples/reader_contract"
+          swift="$RUNNER_TEMP/swift-reader"
+          reports=$(mktemp -d "$RUNNER_TEMP/reader-reports.XXXXXX")
+          # Attempt every group, preserving a failing exit even if a report looks complete.
+          status=0
+          node reader/run.mjs "$rust" "$swift" "$reports/all.json" || status=1
+          node reader/clears.mjs "$rust" "$swift" "$reports/clears.json" || status=1
+          node reader/clears.mjs "$rust" "$swift" "$reports/evidence.json" evidence || status=1
+          node reader/ci-report.mjs "$reports" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Test the spec runner
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: spec/runners/typescript
+        run: npm test
