@@ -1,0 +1,38 @@
+[
+  {
+    "id": "prefix",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"bump","runtimeStageId":"bump#1","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":5},"updates":{}},
+        {"idx":2,"stageId":"remove","runtimeStageId":"remove#2","trace":[{"path":"units","verb":"delete","readKeys":[]}],"overwrite":{},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"empty","question":{"kind":"state","after":0},"expected":{"state":{},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"load","question":{"kind":"state","after":1},"expected":{"state":{"units":2},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"replace","question":{"kind":"state","after":2},"expected":{"state":{"units":5},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"delete","question":{"kind":"state","after":3},"expected":{"state":{},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"unwritten","question":{"kind":"lastWriter","path":["units"],"before":0},"expected":{"writer":null}},
+      {"id":"written","question":{"kind":"lastWriter","path":["units"],"before":2},"expected":{"writer":"bump#1"}},
+      {"id":"removed","question":{"kind":"lastWriter","path":["units"],"before":3},"expected":{"writer":"remove#2"}}
+    ]
+  },
+  {
+    "id": "absent-base",
+    "record": {"commitLog":[{"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}}]},
+    "checks": [{"id":"log","question":{"kind":"state","after":1},"expected":{"state":{"units":2},"gaps":[],"basis":"log-only","redacted":[]}}]
+  },
+  {
+    "id": "explicit-null",
+    "record": {
+      "commitLog": [{"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":null},"updates":{}}],
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"present","question":{"kind":"state","after":1},"expected":{"state":{"units":null},"gaps":[],"basis":"initial+log","redacted":[]}},
+      {"id":"direct","question":{"kind":"lastWriter","path":["units"],"before":1},"expected":{"writer":"seed#0"}}
+    ]
+  }
+]

@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test *.test.mjs" },
+  "scripts": { "test": "node --test *.test.mjs reader/*.test.mjs" },
   "devDependencies": {
     "ajv": "8.20.0",
     "footprintjs": "17.0.1",
-    "foottrace": "4.6.3"
+    "foottrace": "4.6.3",
+    "foottrace-reader": "npm:foottrace@5.0.0"
   }
 }

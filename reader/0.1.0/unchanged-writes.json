@@ -1,0 +1,415 @@
+[
+  {
+    "id": "retained",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}},
+        {"idx":2,"stageId":"notes","runtimeStageId":"notes#2","trace":[{"path":"details","verb":"set","readKeys":[]}],"overwrite":{"details":"kept"},"updates":{}},
+        {"idx":3,"stageId":"again","runtimeStageId":"again#3","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}}
+      ],
+      "executionTree": {
+        "id": "verify",
+        "runtimeStageId": "verify#1",
+        "stageWrites": {"units":2},
+        "stageReads": {"sku":3,"cost":2},
+        "undefinedReadKeys": ["stock","cost"],
+        "next": {"id":"notes","runtimeStageId":"notes#2","stageWrites":{"units":null}}
+      },
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [
+      {"id":"empty","question":{"kind":"unchangedWrites","key":"units","before":0},"expected":{"writes":[],"gaps":[]}},
+      {"id":"exclusive","question":{"kind":"unchangedWrites","key":"units","before":1},"expected":{"writes":[],"gaps":[]}},
+      {
+        "id": "one",
+        "question": {"kind":"unchangedWrites","key":"units","before":2},
+        "expected": {"writes":[{"index":1,"runtimeStageId":"verify#1","stageId":"verify","readKeys":["cost","sku","stock"]}],"gaps":[]}
+      },
+      {
+        "id": "two",
+        "question": {"kind":"unchangedWrites","key":"units","before":3},
+        "expected": {
+          "writes": [
+            {"index":1,"runtimeStageId":"verify#1","stageId":"verify","readKeys":["cost","sku","stock"]},
+            {"index":2,"runtimeStageId":"notes#2","stageId":"notes","readKeys":[]}
+          ],
+          "gaps": []
+        }
+      },
+      {"id":"reset","question":{"kind":"unchangedWrites","key":"units","before":4},"expected":{"writes":[],"gaps":[]}},
+      {"id":"dot","question":{"kind":"unchangedWrites","key":"a.b","before":2},"expected":{"writes":[],"gaps":[{"reason":"ambiguous-key","index":null}]}},
+      {"id":"delimiter","question":{"kind":"unchangedWrites","key":"p\u001fx","before":2},"expected":{"writes":[],"gaps":[{"reason":"ambiguous-key","index":null}]}},
+      {"id":"negative","question":{"kind":"unchangedWrites","key":"units","before":-1},"expected":{"error":"out-of-bounds"}},
+      {"id":"beyond","question":{"kind":"unchangedWrites","key":"units","before":5},"expected":{"error":"out-of-bounds"}}
+    ]
+  },
+  {
+    "id": "no-address",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"malformed","index":null}]}}]
+  },
+  {
+    "id": "wrong-run",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "runId": "other",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"scope-mismatch","index":null}]}}]
+  },
+  {
+    "id": "subflow",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":["sub"]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"child-namespace","index":null}]}}]
+  },
+  {
+    "id": "no-tree",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"write-bag-missing","index":1}]}}]
+  },
+  {
+    "id": "empty-tree",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"scope-mismatch","index":1}]}}]
+  },
+  {
+    "id": "wrong-stage",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"other","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"scope-mismatch","index":1}]}}]
+  },
+  {
+    "id": "wrong-runtime",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#2","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"scope-mismatch","index":1}]}}]
+  },
+  {
+    "id": "no-bag",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"write-bag-missing","index":1}]}}]
+  },
+  {
+    "id": "empty-bag",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"tracking-unverified","index":1}]}}]
+  },
+  {
+    "id": "unrelated-bag",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"price":1},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"tracking-unverified","index":1}]}}]
+  },
+  {
+    "id": "duplicate-stage",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [
+        {"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]},
+        {"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"repeated-stage","index":1}]}}]
+  },
+  {
+    "id": "child",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": {"children":[{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}]},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"child-namespace","index":1}]}}]
+  },
+  {
+    "id": "branch",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": {"branches":[[{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}]]},
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"child-namespace","index":1}]}}]
+  },
+  {
+    "id": "bad-tree",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [false],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"malformed","index":null}]}}]
+  },
+  {
+    "id": "repeat",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{},"phase":"repeat"}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"repeated-stage","index":1}]}}]
+  },
+  {
+    "id": "reused",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"seed#0","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"repeated-stage","index":1}]}}]
+  },
+  {
+    "id": "bad-idx",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":4,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"commit-gap","index":null}]}}]
+  },
+  {
+    "id": "masked-write",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{},"redactedPaths":["units"]}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"redacted","index":1}]}}]
+  },
+  {
+    "id": "missing-id",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"commit-gap","index":null}]}}]
+  },
+  {
+    "id": "duplicate-gap",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}},
+        {"idx":2,"stageId":"notes","runtimeStageId":"notes#2","trace":[{"path":"details","verb":"set","readKeys":[]}],"overwrite":{"details":"kept"},"updates":{}}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"first-only","question":{"kind":"unchangedWrites","key":"units","before":3},"expected":{"writes":[],"gaps":[{"reason":"write-bag-missing","index":1}]}}]
+  },
+  {
+    "id": "partial-evidence",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}},
+        {"idx":2,"stageId":"notes","runtimeStageId":"notes#2","trace":[{"path":"details","verb":"set","readKeys":[]}],"overwrite":{"details":"kept"},"updates":{}}
+      ],
+      "executionTree": [
+        {"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]},
+        {"id":"notes","runtimeStageId":"notes#2","stageWrites":{}}
+      ],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "both",
+        "question": {"kind":"unchangedWrites","key":"units","before":3},
+        "expected": {"writes":[{"index":1,"runtimeStageId":"verify#1","stageId":"verify","readKeys":["cost","sku","stock"]}],"gaps":[{"reason":"tracking-unverified","index":2}]}
+      }
+    ]
+  },
+  {
+    "id": "retained-names",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#1","stageWrites":{"units":77},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [
+      {
+        "id": "no-value-claim",
+        "question": {"kind":"unchangedWrites","key":"units","before":2},
+        "expected": {"writes":[{"index":1,"runtimeStageId":"verify#1","stageId":"verify","readKeys":["cost","sku","stock"]}],"gaps":[]}
+      }
+    ]
+  },
+  {
+    "id": "initial-only",
+    "record": {
+      "commitLog": [{"idx":0,"stageId":"verify","runtimeStageId":"verify#0","trace":[],"overwrite":{},"updates":{}}],
+      "executionTree": [{"id":"verify","runtimeStageId":"verify#0","stageWrites":{"units":2},"stageReads":{"sku":3,"cost":2},"undefinedReadKeys":["stock","cost"]}],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {"units":2}
+    },
+    "checks": [
+      {
+        "id": "no-log-change",
+        "question": {"kind":"unchangedWrites","key":"units","before":1},
+        "expected": {"writes":[{"index":0,"runtimeStageId":"verify#0","stageId":"verify","readKeys":["cost","sku","stock"]}],"gaps":[]}
+      }
+    ]
+  },
+  {
+    "id": "bad-log-and-tree",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[{"path":"bad","verb":"invalid"}],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [false],
+      "runId": "sale",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"commit-gap","index":null}]}}]
+  },
+  {
+    "id": "bad-scope-log-tree",
+    "record": {
+      "commitLog": [
+        {"idx":0,"stageId":"seed","runtimeStageId":"seed#0","trace":[{"path":"units","verb":"set","readKeys":[]}],"overwrite":{"units":2},"updates":{}},
+        {"idx":1,"stageId":"verify","runtimeStageId":"verify#1","trace":[{"path":"bad","verb":"invalid"}],"overwrite":{},"updates":{}}
+      ],
+      "executionTree": [false],
+      "runId": "other",
+      "logAddress": {"logRunId":"sale","drillPath":[]},
+      "initialState": {}
+    },
+    "checks": [{"id":"gap","question":{"kind":"unchangedWrites","key":"units","before":2},"expected":{"writes":[],"gaps":[{"reason":"scope-mismatch","index":null}]}}]
+  }
+]

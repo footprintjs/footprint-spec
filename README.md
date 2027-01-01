@@ -6,6 +6,10 @@ The SHA-256 of the 1.0.0 manifest is `be30853ed43ab35f5ad6a7874949c08ecfd2e58451
 
 Read the [rules](rules/contract.md) and [manifest](manifest.json) first. The contract contains data, schemas and written rules. Engines and readers are free to use their own native APIs. This repository also contains optional development tools.
 
+## Reading an existing record
+
+The separate [reader companion 0.1.0](reader/0.1.0/) asks which writes could have supplied a read, and what a saved stage tells us about an attempted write. It has its own cases and [comparison tool](runners/typescript/reader/). It leaves the engine contract and its digest unchanged.
+
 ## Start with one case
 
 [Sequence](cases/sequence.json) sets two units, copies that value to before, then adds three. The correct final values are five and two. A faithful record also shows the read of units before the copy. A reader must still show two units immediately after that copy. See the [expected intermediate states](checks/prefixes.json).
