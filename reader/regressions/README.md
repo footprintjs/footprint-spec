@@ -8,6 +8,8 @@ These questions extend the [reader draft](../0.1.0/README.md) without changing i
 | [portable.json](portable.json) | 42 | 80 | Parent merges, list paths and append tails |
 | [seeded.json](seeded.json) | 17 | 73 | Initial state, list operands and writer recovery |
 | [selectors.json](selectors.json) | 39 | 85 | Stored children, malformed trace paths and recovery |
+| [clears.json](clears.json) | 31 | 62 | Clear markers and saved projections |
+| [evidence.json](evidence.json) | 9 | 9 | Unchanged writes in damaged logs |
 
 ## Apply a step as a unit
 
@@ -72,6 +74,20 @@ A query for a missing child is valid. Replacing a parent cannot create a writer 
 
 Each operation in a step needs a string path. A null path makes the whole step unreadable even if another operation in it has a valid path and value. Preserve the previous state and report the gap. A writer query ending before the damaged step still sees earlier writes. A query including the gap cannot credit a writer through it. A later complete write restores attribution at its original position. A read can cite that write and still report the earlier gap.
 
+## FT-JS-16 · Evidence for unchanged writes
+
+Check the structure of every commit before matching it to a stage. An invalid
+clear or a missing required operand anywhere in the log leaves the join
+unreliable. Return no writes and one `commit-gap` with a null index.
+Check whether a list edit is possible by replaying from the starting state
+through the exclusive cutoff, applying masks after each step. A rejected
+edit in that prefix gives the same gap. Edits at or beyond the cutoff
+cannot change this answer solely because of the list position.
+
+All nine cases start with the retained-write example. The original, a valid
+clear, a literal null and an impossible list edit after the cutoff still
+credit the verification stage. The other five cases require a gap.
+
 ## FT-JS-15 · Saved clears
 
 The independent [clears.json](clears.json) group adds 62 questions on 31
@@ -112,6 +128,7 @@ node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader portable-
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader seeded-result.json seeded
 node reader/regressions.mjs /path/to/rust-reader /path/to/swift-reader selectors-result.json selectors
 node reader/clears.mjs /path/to/rust-reader /path/to/swift-reader clears-result.json
+node reader/clears.mjs /path/to/rust-reader /path/to/swift-reader evidence-result.json evidence
 ```
 
 The runner checks the file digest, record and question counts, and unique question IDs. Each reader receives the same inputs. Any different answer fails the run. All suites require exact answers.
