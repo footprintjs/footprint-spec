@@ -17,6 +17,14 @@ const { stateAt, findLastWriter, findReadSources, findUnchangedWrites } = requir
 const delim = '\u001f';
 const utf8 = (a,b) => Buffer.compare(Buffer.from(a),Buffer.from(b));
 
+// Check the reader alone. isCommitBundle checks shape but accepts missing
+// operands. The pinned stateAt reports both malformed data and failures
+// applying a valid edit. Only the latter leave the recorded read intact.
+function readableCommit(row) {
+  const [gap] = stateAt({commitLog:[row]},0).skipped ?? [];
+  return !gap || gap.reason === 'invalid list field or non-contiguous array edit';
+}
+
 // The JS method answers a hypothetical question. Record separate observations
 // about the question and quality of the input without changing writer positions.
 function sources(record, at, key) {
@@ -24,17 +32,19 @@ function sources(record, at, key) {
   const row = log[at];
   const {before,during,initialStatePresence:initial,absenceReason,redacted} =
     findReadSources(log,at,key,{source:'saved',initialState:record.initialState});
-  const continuation = log.slice(0,at).some(c => c.runtimeStageId === row.runtimeStageId);
-  const recorded = !continuation && Array.isArray(row.trace) && row.trace.some(t =>
+  const stage = row?.runtimeStageId;
+  const continuation = typeof stage === 'string' && log.slice(0,at).some(c => c?.runtimeStageId === stage);
+  const readable = readableCommit(row);
+  const recorded = readable && !continuation && row.trace.some(t =>
     Array.isArray(t?.readKeys) && t.readKeys.includes(key));
   const gaps = [];
   if (continuation) gaps.push('continuation');
   if (!recorded) gaps.push('unconfirmed-read');
   const {until,invalid} = timing(log,at);
   if (invalid) gaps.push('invalid-window');
-  // Replay supplies warnings even if the JS source lookup still credits the row.
+  // Earlier gaps and masks count only through the last possible look.
   const replay = stateAt(record,until-1);
-  if (replay.skipped?.length) gaps.push('commit-gap');
+  if (!readable || replay.skipped?.length) gaps.push('commit-gap');
   if (redacted || absenceReason === 'redacted' || replay.redactedPaths.some(path =>
       path === key || path.startsWith(key+delim) || key.startsWith(path+delim))) gaps.push('redacted');
   return {before:before === -1 ? null : before,during,initial,recorded,gaps:gaps.sort()};

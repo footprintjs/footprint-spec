@@ -3,12 +3,12 @@
 const index = value => Number.isSafeInteger(value) && value >= 0 && value <= 2**52;
 
 export function timing(log, at) {
-  const {beganAt:start,sawUntil:end} = log[at];
+  const {beganAt:start,sawUntil:end} = log[at] ?? {};
   if (start === undefined && end === undefined) return {until:at,invalid:false};
   const first = [];
   let low = 0;
   for (let i = 0; i <= at; i++) {
-    const idx = log[i].idx;
+    const idx = log[i]?.idx;
     const next = (first[i-1] ?? -1) + 1;
     first.push(index(idx) ? idx : next);
     if (first[i] < next) low = i;
@@ -16,8 +16,8 @@ export function timing(log, at) {
   // An omitted index can move later until the next explicit anchor. A
   // counter restart leaves the silent tail without a finite upper bound.
   let limit = first[at];
-  if (!index(log[at].idx)) {
-    const next = log.findIndex((row,i) => i > at && index(row.idx));
+  if (!index(log[at]?.idx)) {
+    const next = log.findIndex((row,i) => i > at && index(row?.idx));
     if (next !== -1) limit = log[next].idx - (next - at);
   }
   if (limit < first[at] || !Number.isInteger(start) || start < 0 || start >= limit ||
