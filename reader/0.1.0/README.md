@@ -1,4 +1,6 @@
-# Saved-record reader 0.1.0 · draft
+# Saved-record reader 0.1.0 · frozen
+
+Use the [complete file list](../README.md) and [supplemental rules](../regressions/README.md) with this base manifest.
 
 Which writes could a stage have seen? Did another stage keep a write even though the log shows no change? The answers describe recorded evidence in a single scope. A source is a possibility. It does not establish a cause.
 

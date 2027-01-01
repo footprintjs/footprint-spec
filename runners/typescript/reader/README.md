@@ -11,9 +11,10 @@ npm ci --ignore-scripts
 npm test
 node reader/run.mjs "$RUST" "$SWIFT" report.json
 node reader/clears.mjs "$RUST" "$SWIFT" clears-report.json
+node reader/clears.mjs "$RUST" "$SWIFT" evidence-report.json evidence
 ~~~
 
-The first reader command checks all 368 questions, including the four [supplemental suites](../../../reader/regressions/). The second separately checks 62 answers about saved clears after conversion to JSON. Reports include the reader version, input digests, counts and discrepancies. Every discrepancy fails the check. Missing, extra and duplicate responses are errors.
+The first reader command checks the original 368 questions including four [supplemental suites](../../../reader/regressions/). The second checks 62 answers about saved clears after conversion to JSON. The third checks the nine evidence cases using strict field comparisons. Reports include the reader version, input digests, counts and discrepancies. Every discrepancy fails the check. Missing, extra and duplicate responses are errors.
 
 ## What the comparison measures
 

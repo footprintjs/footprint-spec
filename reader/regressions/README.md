@@ -1,6 +1,6 @@
-# Saved record regression rules · draft
+# Saved record regression rules · frozen with reader 0.1.0
 
-These questions extend the [reader draft](../0.1.0/README.md) without changing its pinned version or its observations about published readers. Each case supplies a JSON record, questions and expected answers. The suites are independent.
+These questions supplement the [base reader contract](../0.1.0/README.md). Each case supplies a JSON record, questions and expected answers. The suites are independent.
 
 | File | Records | Questions | Scope |
 | --- | ---: | ---: | --- |
@@ -91,7 +91,7 @@ credit the verification stage. The other five cases require a gap.
 ## FT-JS-15 · Saved clears
 
 The independent [clears.json](clears.json) group adds 62 questions on 31
-records. Keep it separate from the 368 questions above and in the draft.
+records. Run it separately from the original 368 questions.
 The comparison covers the JSON value returned to a caller. A JavaScript
 caller can also inspect an own field containing undefined before serialization.
 
