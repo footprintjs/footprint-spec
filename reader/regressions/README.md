@@ -74,7 +74,7 @@ Each operation in a step needs a string path. A null path makes the whole step u
 
 ## FT-JS-15 · Saved clears
 
-The independent [clears.json](clears.json) group adds 42 questions on 21
+The independent [clears.json](clears.json) group adds 62 questions on 31
 records. Keep it separate from the 368 questions above and in the draft.
 The comparison covers the JSON value returned to a caller. A JavaScript
 caller can also inspect an own field containing undefined before serialization.
@@ -92,6 +92,15 @@ can still hide a cleared slot, including after a skipped step. A deletion
 removes the slot and a later mask cannot recreate it. A literal null on
 an unmarked set remains a value. No rule infers clears inside larger values
 whose children have no trace rows.
+
+Validate marks against the original overwrite tree, then restore the
+marked slots in that tree before resolving any row. A repeated set or
+an enclosing set uses the same restored value. Merging a list containing
+a clear with a list containing null retains both positions. A subsequent
+set that changes a clear to null counts as a change. When comparing an
+object field for writer attribution, absence and a clear compare equal.
+Apply masks before comparing the visible values. Only the returned JSON
+projects a cleared list item to null.
 
 ## Run the suites
 
